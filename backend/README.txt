@@ -10,9 +10,17 @@ Steps to start server:
   - On Mac
     source .venv/bin/activate
 3. cd into /backend
-4. Run pip install -r requirements.txt in command terminal while in /backend directory
+4. Run 'pip install -r requirements.txt' in command terminal while in /backend directory
   - This will install all dependancies required
-5. In /backend directory, run python -m uvicorn main:app --reload in terminal (I think Mac is python3 -m uvicorn main:app --reload)
+5. In /backend directory, run 'python -m uvicorn main:app --reload' in terminal (I think Mac is python3 -m uvicorn main:app --reload)
+
+Technologies used:
+- FastAPI: Our web framework
+- Uvicorn: An ASGI server to run our FastAPI application
+- SQLAlchemy: An ORM for database interactions
+- psycopg2-binary: PostgreSQL adapter for Python
+- Pydantic: For data validation and settings management
+- python-dotenv: To load environment variables from a .env file
 
 Resource for setting up database:
 https://neon.com/guides/fastapi-overview
