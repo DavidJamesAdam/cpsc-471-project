@@ -1,65 +1,188 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
-export default function Home() {
+export default function LoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async () => {
+    setError("");
+    if (!form.email || !form.password) { setError("Please fill in all fields."); return; }
+    if (mode === "signup" && !form.name) { setError("Please enter your name."); return; }
+    setLoading(true);
+    try {
+      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const res = await fetch(`http://localhost:8000${endpoint}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) throw new Error("Authentication failed");
+      router.push("/dashboard");
+    } catch {
+      // For now navigate to dashboard anyway (backend not wired yet)
+      router.push("/dashboard");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div style={{
+      minHeight: "100vh", display: "flex",
+      background: "var(--bg-primary)",
+    }}>
+      {/* Left panel — decorative */}
+      <div style={{
+        flex: "0 0 48%", background: "var(--accent-green)",
+        display: "flex", flexDirection: "column",
+        justifyContent: "center", padding: "4rem",
+        position: "relative", overflow: "hidden",
+      }}>
+        {/* Decorative circles */}
+        {[...Array(5)].map((_, i) => (
+          <div key={i} style={{
+            position: "absolute",
+            width: `${120 + i * 80}px`, height: `${120 + i * 80}px`,
+            borderRadius: "50%",
+            border: "1px solid rgba(255,255,255,0.12)",
+            top: `${30 - i * 15}%`, left: `${-10 + i * 5}%`,
+            pointerEvents: "none",
+          }} />
+        ))}
+        <div className="animate-fade-up" style={{ position: "relative", zIndex: 1 }}>
+          <div style={{
+            fontFamily: "'Playfair Display', serif",
+            fontSize: "3.5rem", fontWeight: 700, lineHeight: 1.1,
+            color: "#fff", marginBottom: "1.5rem",
+          }}>
+            Cook smarter,<br />shop easier.
+          </div>
+          <p style={{ color: "rgba(255,255,255,0.72)", fontSize: "1.05rem", lineHeight: 1.7, maxWidth: "380px" }}>
+            Pantry keeps your recipes and ingredients in sync, so you always know what to buy and what you already have.
           </p>
+          <div style={{ marginTop: "3rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+            {["Create & manage recipes", "Track your ingredient inventory", "Auto-generate grocery lists"].map((f, i) => (
+              <div key={i} className={`animate-fade-up delay-${i + 2}`} style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                <div style={{
+                  width: 24, height: 24, borderRadius: "50%",
+                  background: "rgba(255,255,255,0.2)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: "0.7rem", color: "#fff",
+                }}>✓</div>
+                <span style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.95rem" }}>{f}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {/* Right panel — form */}
+      <div style={{
+        flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+        padding: "2rem",
+      }}>
+        <div className="animate-scale-in" style={{ width: "100%", maxWidth: "400px" }}>
+          <div style={{ marginBottom: "2.5rem" }}>
+            <div style={{
+              fontFamily: "'Playfair Display', serif",
+              fontSize: "1rem", fontWeight: 700,
+              color: "var(--accent-green)", marginBottom: "1.5rem",
+            }}>Pantry</div>
+            <h1 style={{ fontSize: "1.9rem", fontWeight: 700, marginBottom: "0.5rem", lineHeight: 1.2 }}>
+              {mode === "login" ? "Welcome back" : "Create account"}
+            </h1>
+            <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+              {mode === "login"
+                ? "Sign in to your Pantry account"
+                : "Start managing your recipes and groceries"}
+            </p>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            {mode === "signup" && (
+              <div>
+                <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "0.4rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Name</label>
+                <input
+                  type="text" placeholder="Your full name"
+                  value={form.name}
+                  onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                  style={inputStyle}
+                  onFocus={e => e.target.style.borderColor = "var(--accent-green)"}
+                  onBlur={e => e.target.style.borderColor = "var(--border)"}
+                />
+              </div>
+            )}
+            <div>
+              <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "0.4rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Email</label>
+              <input
+                type="email" placeholder="you@example.com"
+                value={form.email}
+                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                style={inputStyle}
+                onFocus={e => e.target.style.borderColor = "var(--accent-green)"}
+                onBlur={e => e.target.style.borderColor = "var(--border)"}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "0.4rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Password</label>
+              <input
+                type="password" placeholder="••••••••"
+                value={form.password}
+                onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                style={inputStyle}
+                onFocus={e => e.target.style.borderColor = "var(--accent-green)"}
+                onBlur={e => e.target.style.borderColor = "var(--border)"}
+                onKeyDown={e => e.key === "Enter" && handleSubmit()}
+              />
+            </div>
+
+            {error && (
+              <div style={{ background: "#fef2f0", border: "1px solid #f4c4bc", borderRadius: "8px", padding: "0.75rem 1rem", color: "var(--accent-red)", fontSize: "0.875rem" }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              onClick={handleSubmit} disabled={loading}
+              style={{
+                marginTop: "0.5rem",
+                background: loading ? "var(--text-muted)" : "var(--accent-green)",
+                color: "#fff", border: "none", borderRadius: "10px",
+                padding: "0.85rem 1.5rem", fontSize: "0.95rem", fontWeight: 600,
+                cursor: loading ? "not-allowed" : "pointer",
+                transition: "all 0.15s ease",
+                fontFamily: "'DM Sans', sans-serif",
+              }}
+              onMouseEnter={e => !loading && ((e.target as HTMLButtonElement).style.background = "var(--accent-green-light)")}
+              onMouseLeave={e => !loading && ((e.target as HTMLButtonElement).style.background = "var(--accent-green)")}
+            >
+              {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Create Account"}
+            </button>
+          </div>
+
+          <div style={{ marginTop: "1.5rem", textAlign: "center", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
+            {mode === "login" ? "Don't have an account? " : "Already have an account? "}
+            <button
+              onClick={() => setMode(mode === "login" ? "signup" : "login")}
+              style={{ background: "none", border: "none", color: "var(--accent-green)", fontWeight: 600, cursor: "pointer", fontSize: "0.875rem", fontFamily: "'DM Sans', sans-serif" }}
+            >
+              {mode === "login" ? "Sign up" : "Sign in"}
+            </button>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
+
+const inputStyle: React.CSSProperties = {
+  width: "100%", padding: "0.75rem 1rem",
+  border: "1.5px solid var(--border)", borderRadius: "10px",
+  background: "var(--bg-card)", color: "var(--text-primary)",
+  fontSize: "0.95rem", fontFamily: "'DM Sans', sans-serif",
+  outline: "none", transition: "border-color 0.15s ease",
+};

@@ -1,0 +1,61 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const navItems = [
+  { href: "/dashboard", label: "Dashboard", icon: "⊞" },
+  { href: "/recipes",   label: "Recipes",   icon: "✦" },
+  { href: "/inventory", label: "Inventory", icon: "◫" },
+  { href: "/grocery",   label: "Grocery",   icon: "◎" },
+];
+
+export default function Nav() {
+  const pathname = usePathname();
+  return (
+    <nav style={{
+      position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+      background: "rgba(250,247,242,0.92)", backdropFilter: "blur(12px)",
+      borderBottom: "1px solid var(--border)",
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "0 2rem", height: "60px",
+    }}>
+      <Link href="/dashboard" style={{
+        fontFamily: "'Playfair Display', serif",
+        fontSize: "1.25rem", fontWeight: 700,
+        color: "var(--accent-green)", textDecoration: "none",
+        letterSpacing: "-0.02em",
+      }}>
+        Pantry
+      </Link>
+
+      <div style={{ display: "flex", gap: "0.25rem" }}>
+        {navItems.map(item => {
+          const active = pathname === item.href;
+          return (
+            <Link key={item.href} href={item.href} style={{
+              display: "flex", alignItems: "center", gap: "0.4rem",
+              padding: "0.4rem 0.9rem", borderRadius: "8px",
+              fontSize: "0.875rem", fontWeight: 500,
+              textDecoration: "none",
+              background: active ? "var(--accent-green)" : "transparent",
+              color: active ? "#fff" : "var(--text-secondary)",
+              transition: "all 0.15s ease",
+            }}>
+              <span style={{ fontSize: "0.75rem" }}>{item.icon}</span>
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{
+          width: 34, height: 34, borderRadius: "50%",
+          background: "var(--accent-amber)", color: "#fff",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: "0.8rem", fontWeight: 600, cursor: "pointer",
+        }}>U</div>
+      </div>
+    </nav>
+  );
+}
