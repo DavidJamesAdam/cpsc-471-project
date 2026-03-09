@@ -1,25 +1,38 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 from database import Base
 
-class Speaker(Base):
-    __tablename__ = "speakers"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, index=True)
-    bio = Column(String)
-    company = Column(String)
+class User(Base):
+    __tablename__ = "users"
 
-    talks = relationship("Talk", back_populates="speaker")
+    user_id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    email = Column(String, unique=True, nullable=False)
+    password = Column(String, nullable=False)
 
-class Talk(Base):
-    __tablename__ = "talks"
+    # relationship: one user can create many recipes
+    recipes = relationship("Recipe", back_populates="user")
 
-    id = Column(Integer, primary_key=True, index=True)
-    title = Column(String, index=True)
-    description = Column(String)
-    speaker_id = Column(Integer, ForeignKey("speakers.id"))
-    start_time = Column(DateTime)
-    end_time = Column(DateTime)
 
-    speaker = relationship("Speaker", back_populates="talks")
+class Recipe(Base):
+    __tablename__ = "recipes"
+
+    recipe_id = Column(Integer, primary_key=True, index=True)
+    name_of_recipe = Column(String, nullable=False)
+    instructions = Column(String)
+    difficulty_level = Column(String)
+    cuisine_type = Column(String)
+    servings = Column(Integer)
+
+    user_id = Column(Integer, ForeignKey("users.user_id"))
+
+    # relationship back to user
+    user = relationship("User", back_populates="recipes")
+
+
+class Ingredient(Base):
+    __tablename__ = "ingredients"
+
+    ingredient_id = Column(Integer, primary_key=True, index=True)
+    ingredient_type = Column(String, nullable=False)
