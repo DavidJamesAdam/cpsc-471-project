@@ -11,8 +11,54 @@ class User(Base):
     email = Column(String, unique=True, nullable=False)
     password = Column(String, nullable=False)
 
-    # relationship: one user can create many recipes
+    # relationships
     recipes = relationship("Recipe", back_populates="user")
+    standard_user = relationship("StandardUser", back_populates="user", uselist=False)
+    admin_user = relationship("AdminUser", back_populates="user", uselist=False)
+    pantry_transactions = relationship("PantryTransaction", back_populates="user")
+    ingredients = relationship("Ingredient", back_populates="user")
+
+
+class StandardUser(Base):
+    __tablename__ = "standard_users"
+
+    user_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True)
+    experience_level = Column(String)
+    home_inventory_id = Column(Integer, ForeignKey("home_inventories.inventory_id"))
+
+    # relationships
+    user = relationship("User", back_populates="standard_user")
+    home_inventory = relationship("HomeInventory", back_populates="standard_users")
+
+
+class AdminUser(Base):
+    __tablename__ = "admin_users"
+
+    user_id = Column(Integer, ForeignKey("users.user_id"), primary_key=True)
+    permissions = Column(String)
+
+    # relationships
+    user = relationship("User", back_populates="admin_user")
+
+
+class GroceryList(Base):
+    __tablename__ = "grocery_lists"
+
+    list_id = Column(Integer, primary_key=True, index=True)
+
+    # relationships
+    recipes = relationship("Recipe", back_populates="grocery_list")
+    grocery_list_items = relationship("GroceryListItem", back_populates="grocery_list")
+
+
+class HomeInventory(Base):
+    __tablename__ = "home_inventories"
+
+    inventory_id = Column(Integer, primary_key=True, index=True)
+
+    # relationships
+    standard_users = relationship("StandardUser", back_populates="home_inventory")
+    inventory_items = relationship("HomeInventoryContains", back_populates="home_inventory")
 
 
 class Recipe(Base):
@@ -26,9 +72,12 @@ class Recipe(Base):
     servings = Column(Integer)
 
     user_id = Column(Integer, ForeignKey("users.user_id"))
+    grocery_list_id = Column(Integer, ForeignKey("grocery_lists.list_id"))
 
-    # relationship back to user
+    # relationships
     user = relationship("User", back_populates="recipes")
+    grocery_list = relationship("GroceryList", back_populates="recipes")
+    recipe_ingredients = relationship("RecipeIngredient", back_populates="recipe")
 
 
 class Ingredient(Base):
@@ -36,3 +85,63 @@ class Ingredient(Base):
 
     ingredient_id = Column(Integer, primary_key=True, index=True)
     ingredient_type = Column(String, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.user_id"))
+
+    # relationships
+    user = relationship("User", back_populates="ingredients")
+    recipe_ingredients = relationship("RecipeIngredient", back_populates="ingredient")
+    grocery_list_items = relationship("GroceryListItem", back_populates="ingredient")
+    pantry_transactions = relationship("PantryTransaction", back_populates="ingredient")
+    inventory_items = relationship("HomeInventoryContains", back_populates="ingredient")
+
+
+class GroceryListItem(Base):
+    __tablename__ = "grocery_list_items"
+
+    list_id = Column(Integer, ForeignKey("grocery_lists.list_id"), primary_key=True)
+    grocery_item_id = Column(Integer, primary_key=True)
+    qty_needed = Column(Integer)
+    ingredient_id = Column(Integer, ForeignKey("ingredients.ingredient_id"))
+
+    # relationships
+    grocery_list = relationship("GroceryList", back_populates="grocery_list_items")
+    ingredient = relationship("Ingredient", back_populates="grocery_list_items")
+
+
+class RecipeIngredient(Base):
+    __tablename__ = "recipe_ingredients"
+
+    ingredient_id = Column(Integer, ForeignKey("ingredients.ingredient_id"), primary_key=True)
+    recipe_id = Column(Integer, ForeignKey("recipes.recipe_id"), primary_key=True)
+    recipe_ingredient_id = Column(Integer, primary_key=True)
+    quantity_required = Column(Integer)
+    unit = Column(String)
+
+    # relationships
+    ingredient = relationship("Ingredient", back_populates="recipe_ingredients")
+    recipe = relationship("Recipe", back_populates="recipe_ingredients")
+
+
+class PantryTransaction(Base):
+    __tablename__ = "pantry_transactions"
+
+    transaction_id = Column(Integer, primary_key=True, index=True)
+    transaction_date = Column(String)
+    user_id = Column(Integer, ForeignKey("users.user_id"))
+    ingredient_id = Column(Integer, ForeignKey("ingredients.ingredient_id"))
+
+    # relationships
+    user = relationship("User", back_populates="pantry_transactions")
+    ingredient = relationship("Ingredient", back_populates="pantry_transactions")
+
+
+class HomeInventoryContains(Base):
+    __tablename__ = "home_inventory_contains"
+
+    inventory_id = Column(Integer, ForeignKey("home_inventories.inventory_id"), primary_key=True)
+    ingredient_id = Column(Integer, ForeignKey("ingredients.ingredient_id"), primary_key=True)
+    current_quantity = Column(Integer)
+
+    # relationships
+    home_inventory = relationship("HomeInventory", back_populates="inventory_items")
+    ingredient = relationship("Ingredient", back_populates="inventory_items")
