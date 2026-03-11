@@ -3,20 +3,13 @@ from sqlalchemy.orm import Session
 from typing import List
 import models, schemas
 from database import engine, get_db
+from routers.users import router as user_router
 
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
-# app.include_router(userRouter)
-
-@app.post("/users/", response_model=schemas.User)
-async def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    db_user = models.User(**user.model_dump(exclude_unset=True))
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
+app.include_router(user_router)
 
 @app.get("/")
 def read_root():

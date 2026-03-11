@@ -6,9 +6,9 @@ import models, schemas
 
 router = APIRouter()
 
-@router.post("/users", response_model=schemas.User)
-async def create_user(user: schemas.User, db: Session = Depends(get_db)):
-    db_user = models.User(**user.model_dump())
+@router.post("/users/", response_model=schemas.User)
+async def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
+    db_user = models.User(**user.model_dump(exclude_unset=True))
     db.add(db_user)
     db.commit()
     db.refresh(db_user)
