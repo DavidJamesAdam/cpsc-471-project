@@ -1,25 +1,148 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 from database import Base
+from uuid import uuid4
 
-class Speaker(Base):
-    __tablename__ = "speakers"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, index=True)
-    bio = Column(String)
-    company = Column(String)
+class User(Base):
+    __tablename__ = "users"
 
-    talks = relationship("Talk", back_populates="speaker")
+    user_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
+    name = Column(String, nullable=False)
+    email = Column(String, unique=True, nullable=False)
+    password = Column(String, nullable=False)
 
-class Talk(Base):
-    __tablename__ = "talks"
+    # relationships
+    recipes = relationship("Recipe", back_populates="user")
+    standard_user = relationship("StandardUser", back_populates="user", uselist=False)
+    admin_user = relationship("AdminUser", back_populates="user", uselist=False)
+    pantry_transactions = relationship("PantryTransaction", back_populates="user")
+    ingredients = relationship("Ingredient", back_populates="user")
 
-    id = Column(Integer, primary_key=True, index=True)
-    title = Column(String, index=True)
-    description = Column(String)
-    speaker_id = Column(Integer, ForeignKey("speakers.id"))
-    start_time = Column(DateTime)
-    end_time = Column(DateTime)
 
-    speaker = relationship("Speaker", back_populates="talks")
+class StandardUser(Base):
+    __tablename__ = "standard_users"
+
+    user_id = Column(String(36), ForeignKey("users.user_id"), primary_key=True)
+    experience_level = Column(String)
+    home_inventory_id = Column(String(36), ForeignKey("home_inventories.inventory_id"))
+
+    # relationships
+    user = relationship("User", back_populates="standard_user")
+    home_inventory = relationship("HomeInventory", back_populates="standard_users")
+
+
+class AdminUser(Base):
+    __tablename__ = "admin_users"
+
+    user_id = Column(String(36), ForeignKey("users.user_id"), primary_key=True)
+    permissions = Column(String)
+
+    # relationships
+    user = relationship("User", back_populates="admin_user")
+
+
+class GroceryList(Base):
+    __tablename__ = "grocery_lists"
+
+    list_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
+
+    # relationships
+    recipes = relationship("Recipe", back_populates="grocery_list")
+    grocery_list_items = relationship("GroceryListItem", back_populates="grocery_list")
+
+
+class HomeInventory(Base):
+    __tablename__ = "home_inventories"
+
+    inventory_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
+
+    # relationships
+    standard_users = relationship("StandardUser", back_populates="home_inventory")
+    inventory_items = relationship("HomeInventoryContains", back_populates="home_inventory")
+
+
+class Recipe(Base):
+    __tablename__ = "recipes"
+
+    recipe_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
+    name_of_recipe = Column(String, nullable=False)
+    instructions = Column(String)
+    difficulty_level = Column(String)
+    cuisine_type = Column(String)
+    servings = Column(Integer)
+
+    user_id = Column(String(36), ForeignKey("users.user_id"))
+    grocery_list_id = Column(String(36), ForeignKey("grocery_lists.list_id"))
+
+    # relationships
+    user = relationship("User", back_populates="recipes")
+    grocery_list = relationship("GroceryList", back_populates="recipes")
+    recipe_ingredients = relationship("RecipeIngredient", back_populates="recipe")
+
+
+class Ingredient(Base):
+    __tablename__ = "ingredients"
+
+    ingredient_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
+    ingredient_type = Column(String, nullable=False)
+    user_id = Column(String(36), ForeignKey("users.user_id"))
+
+    # relationships
+    user = relationship("User", back_populates="ingredients")
+    recipe_ingredients = relationship("RecipeIngredient", back_populates="ingredient")
+    grocery_list_items = relationship("GroceryListItem", back_populates="ingredient")
+    pantry_transactions = relationship("PantryTransaction", back_populates="ingredient")
+    inventory_items = relationship("HomeInventoryContains", back_populates="ingredient")
+
+
+class GroceryListItem(Base):
+    __tablename__ = "grocery_list_items"
+
+    list_id = Column(String(36), ForeignKey("grocery_lists.list_id"), primary_key=True)
+    grocery_item_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    qty_needed = Column(Integer)
+    ingredient_id = Column(String(36), ForeignKey("ingredients.ingredient_id"))
+
+    # relationships
+    grocery_list = relationship("GroceryList", back_populates="grocery_list_items")
+    ingredient = relationship("Ingredient", back_populates="grocery_list_items")
+
+
+class RecipeIngredient(Base):
+    __tablename__ = "recipe_ingredients"
+
+    ingredient_id = Column(String(36), ForeignKey("ingredients.ingredient_id"), primary_key=True)
+    recipe_id = Column(String(36), ForeignKey("recipes.recipe_id"), primary_key=True)
+    recipe_ingredient_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    quantity_required = Column(Integer)
+    unit = Column(String)
+
+    # relationships
+    ingredient = relationship("Ingredient", back_populates="recipe_ingredients")
+    recipe = relationship("Recipe", back_populates="recipe_ingredients")
+
+
+class PantryTransaction(Base):
+    __tablename__ = "pantry_transactions"
+
+    transaction_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
+    transaction_date = Column(DateTime)
+    user_id = Column(String(36), ForeignKey("users.user_id"))
+    ingredient_id = Column(String(36), ForeignKey("ingredients.ingredient_id"))
+
+    # relationships
+    user = relationship("User", back_populates="pantry_transactions")
+    ingredient = relationship("Ingredient", back_populates="pantry_transactions")
+
+
+class HomeInventoryContains(Base):
+    __tablename__ = "home_inventory_contains"
+
+    inventory_id = Column(String(36), ForeignKey("home_inventories.inventory_id"), primary_key=True)
+    ingredient_id = Column(String(36), ForeignKey("ingredients.ingredient_id"), primary_key=True)
+    current_quantity = Column(Integer)
+
+    # relationships
+    home_inventory = relationship("HomeInventory", back_populates="inventory_items")
+    ingredient = relationship("Ingredient", back_populates="inventory_items")
