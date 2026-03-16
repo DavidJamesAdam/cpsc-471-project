@@ -12,8 +12,16 @@ router = APIRouter()
 
 # Create new recipe
 @router.post("/recipes/", response_model=schemas.Recipe)
-async def create_recipe(recipe: schemas.RecipeCreate, db: Session = Depends(get_db)):
-    db_recipe = models.Recipe(**recipe.model_dump(exclude_unset=True))
+async def create_recipe(recipe: schemas.RecipeCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    current_user_id = current_user.user_id
+    db_recipe = models.Recipe(
+        name_of_recipe = recipe.name_of_recipe,
+        instructions = recipe.instructions,
+        difficulty_level = recipe.difficulty_level,
+        cuisine_type = recipe.cuisine_type,
+        servings = recipe.servings,
+        user_id = current_user_id
+        )
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
