@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr
 from uuid import UUID
 from datetime import datetime
 from typing import Optional
@@ -9,7 +9,7 @@ from typing import Optional
 # -----------------------------
 class UserBase(BaseModel):
     name: str
-    email: str
+    email: EmailStr
 
 
 class UserCreate(UserBase):
@@ -31,11 +31,11 @@ class StandardUserBase(BaseModel):
 
 
 class StandardUserCreate(StandardUserBase):
-    user_id: UUID
+    user: UserCreate
 
 
 class StandardUser(StandardUserBase):
-    user_id: UUID
+    user: User
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -56,6 +56,13 @@ class AdminUser(AdminUserBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+
+# -----------------------------
+# Token Schemas
+# -----------------------------
+class Token(BaseModel):
+    access_token: str
+    token_type: str
 
 # -----------------------------
 # Ingredient Schemas
