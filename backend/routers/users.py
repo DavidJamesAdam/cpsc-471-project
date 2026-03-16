@@ -4,6 +4,8 @@ from database import engine, get_db
 from typing import List
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
+from utils.get_current_user import get_current_user
+
 import models, schemas, auth
 
 models.Base.metadata.create_all(bind=engine)
@@ -17,20 +19,6 @@ router = APIRouter()
 async def get_user(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     users = db.query(models.StandardUser).offset(skip).limit(limit).all()
     return users
-
-async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    email = auth.verify_token(token)
-    print(email)
-    if email is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    user = db.query(models.User).filter(models.User.email == email).first()
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
 
 @router.get("/users/me", response_model=schemas.User)
 async def read_users_me(current_user: models.User = Depends(get_current_user)):

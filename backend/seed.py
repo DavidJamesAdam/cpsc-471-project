@@ -6,12 +6,14 @@ from models import Base
 import os
 import random
 from uuid import uuid4
+import auth
 
 fake = Faker()
 
 # Works
 def seed_users(db):
     users = []
+    hashed_password = auth.get_password_hash("Password")
 
     for _ in range(10):
         first_name = fake.first_name().lower()
@@ -19,7 +21,7 @@ def seed_users(db):
         user = models.User(
             name=f"{first_name} {last_name}",
             email=f"{first_name.lower()}.{last_name.lower()}@example.com",
-            password="password"
+            password=hashed_password
         )
 
         db.add(user)
