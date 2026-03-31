@@ -77,8 +77,6 @@ class IngredientCreate(IngredientBase):
 
 
 class Ingredient(IngredientBase):
-    ingredient_id: UUID
-
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -88,16 +86,13 @@ class Ingredient(IngredientBase):
 class GroceryListBase(BaseModel):
     pass
 
-
 class GroceryListCreate(GroceryListBase):
     pass
-
 
 class GroceryList(GroceryListBase):
     list_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
-
 
 # -----------------------------
 # Recipe Schemas
@@ -111,10 +106,8 @@ class RecipeBase(BaseModel):
     user_id: Optional[UUID] = None
     grocery_list_id: Optional[UUID] = None
 
-
 class RecipeCreate(RecipeBase):
     pass
-
 
 class Recipe(RecipeBase):
     recipe_id: UUID
@@ -170,16 +163,20 @@ class RecipeIngredient(RecipeIngredientBase):
 class HomeInventoryBase(BaseModel):
     pass
 
-
 class HomeInventoryCreate(HomeInventoryBase):
     pass
-
 
 class HomeInventory(HomeInventoryBase):
     inventory_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
 
+# -----------------------------
+# Home Inventory Ingredient Schemas
+# -----------------------------
+class HomeInventoryIngredientBase(BaseModel):
+    current_quantity: int
+    ingredient_type: str
 
 # -----------------------------
 # Pantry Transaction Schemas

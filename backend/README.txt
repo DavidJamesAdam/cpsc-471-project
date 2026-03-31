@@ -14,6 +14,10 @@ Steps to start server:
   - This will install all dependancies required
 5. In /backend directory, run 'python -m uvicorn main:app --reload' in terminal (I think Mac is python3 -m uvicorn main:app --reload)
 
+To update DB schema:
+1. Run alembic revision --autogenerate -m "<some description>" in console
+2. Then run alembic upgrade head in console
+
 Technologies used:
 - FastAPI: Our web framework
 - Uvicorn: An ASGI server to run our FastAPI application

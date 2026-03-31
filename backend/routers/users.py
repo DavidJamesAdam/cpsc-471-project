@@ -50,6 +50,14 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     db.commit()
     db.refresh(db_standard_user)
 
+    home_inventory = models.HomeInventory(
+        user_id=new_user.user_id
+    )
+
+    db.add(home_inventory)
+    db.commit()
+    db.refresh(home_inventory)
+
     return db_standard_user
 
 # @router.put("/user/{user_uuid}")

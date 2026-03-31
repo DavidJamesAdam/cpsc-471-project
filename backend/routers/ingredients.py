@@ -1,0 +1,32 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from database import engine, get_db
+from typing import List
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from uuid import UUID
+
+from utils.get_current_user import get_current_user
+
+import models, schemas, auth
+
+models.Base.metadata.create_all(bind=engine)
+
+router = APIRouter()
+
+@router.post("/ingredients/", response_model=schemas.IngredientCreate)
+async def create_ingredient(ingredient: schemas.Ingredient, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+  db_ingredient = db.query(models.Ingredient).filter(models.Ingredient.ingredient_type == ingredient.ingredient_type).first()
+  if db_ingredient:
+    raise HTTPException(status_code=400, detail="Ingredient already exists")
+
+  current_user_id = current_user.user_id
+  new_db_ingredient = models.Ingredient(
+    ingredient_type = ingredient.ingredient_type,
+    user_id = current_user_id
+  )
+
+  db.add(new_db_ingredient)
+  db.commit()
+  db.refresh(new_db_ingredient)
+
+  return new_db_ingredient
