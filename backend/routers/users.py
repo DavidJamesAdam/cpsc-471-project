@@ -15,15 +15,18 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 router = APIRouter()
 
+# Get all users
 @router.get("/users/", response_model=List[schemas.StandardUser])
 async def get_user(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     users = db.query(models.StandardUser).offset(skip).limit(limit).all()
     return users
 
+# Get currently logged in user
 @router.get("/users/me", response_model=schemas.User)
 async def read_users_me(current_user: models.User = Depends(get_current_user)):
     return current_user
 
+# Create user
 @router.post("/users/", response_model=schemas.StandardUser)
 async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(get_db)):
 
@@ -50,6 +53,7 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     db.commit()
     db.refresh(db_standard_user)
 
+    # Creates new inventory unique to the created user
     home_inventory = models.HomeInventory(
         user_id=new_user.user_id
     )
@@ -58,8 +62,14 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     db.commit()
     db.refresh(home_inventory)
 
+    # Creates new grocery list unique to created user
+
     return db_standard_user
 
+# Update user profile
 # @router.put("/user/{user_uuid}")
 # async def update_user():
 
+# Delete a user (admin only)
+# @router.delete("/user/{user_uuid}")
+# async def delete_user():

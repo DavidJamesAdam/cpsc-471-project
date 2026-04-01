@@ -53,6 +53,7 @@ async def get_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
     return db_recipe
 
 # Update specific recipe
+# TODO: Only user can update their own recipe. Admin get update any recipe
 @router.put("/recipes/{recipe_id}", response_model=schemas.Recipe)
 async def update_recipe(
     recipe_id: UUID,
@@ -76,6 +77,7 @@ async def update_recipe(
     return db_recipe
 
 # Delete speicific recipe
+# TODO: only user can delete their own recipe. Admin should be able to delete any recipe
 @router.delete("/recipes/{recipe_id}")
 async def delete_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
     db_recipe = db.query(models.Recipe).filter(
