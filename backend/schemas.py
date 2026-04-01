@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from uuid import UUID
 from datetime import datetime
 from typing import Optional
@@ -131,6 +131,25 @@ class GroceryListItemCreate(GroceryListItemBase):
 class GroceryListItem(GroceryListItemBase):
     list_id: UUID
     grocery_item_id: UUID
+
+    model_config = ConfigDict(from_attributes=True)
+    
+# -----------------------------
+# Grocery List Extra Schemas
+# -----------------------------
+class GroceryListItemAdd(BaseModel):
+    ingredient_id: UUID
+    qty_needed: int
+
+
+class GroceryListItemUpdate(BaseModel):
+    qty_needed: int
+
+
+class GroceryListWithItems(BaseModel):
+    list_id: UUID
+    user_id: Optional[UUID] = None
+    grocery_list_items: list["GroceryListItem"] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
