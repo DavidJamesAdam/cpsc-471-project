@@ -19,5 +19,9 @@ def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(), db:
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    access_token = auth.create_access_token(data={"sub": user.email})
+    admin_user = db.query(models.AdminUser).filter(models.AdminUser.user_id == user.user_id).first()
+
+    admin_permssions = admin_user.permissions if admin_user else "null"
+
+    access_token = auth.create_access_token(data={"sub": user.email, "permissions": admin_permssions})
     return {"access_token": access_token, "token_type": "bearer"}

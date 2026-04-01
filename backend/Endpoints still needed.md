@@ -6,7 +6,7 @@ User
 
 - Update user profile
 
-- Delete user profile (admin only)
+- ~~Delete user profile (admin only)~~
 
 
 

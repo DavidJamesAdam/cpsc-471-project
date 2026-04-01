@@ -32,6 +32,6 @@ async def create_ingredient(ingredient: schemas.Ingredient, db: Session = Depend
 
   return new_db_ingredient
 
-# Update name of ingredient (admin only)
+# TODO: Update name of ingredient (admin only)
 
-# Delete ingredient from DB (admin only)
+# TODO: Delete ingredient from DB (admin only)

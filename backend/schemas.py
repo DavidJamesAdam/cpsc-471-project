@@ -21,6 +21,9 @@ class User(UserBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+class UserDelete(BaseModel):
+    email: EmailStr
+
 
 # -----------------------------
 # Standard User Schemas

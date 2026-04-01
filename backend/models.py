@@ -13,13 +13,13 @@ class User(Base):
     password = Column(String, nullable=False)
 
     # relationships
-    recipes = relationship("Recipe", back_populates="user")
-    standard_user = relationship("StandardUser", back_populates="user", uselist=False)
-    admin_user = relationship("AdminUser", back_populates="user", uselist=False)
-    pantry_transactions = relationship("PantryTransaction", back_populates="user")
-    ingredients = relationship("Ingredient", back_populates="user")
-    grocery_list = relationship("GroceryList", back_populates="user", uselist=False)
-    owns = relationship("HomeInventory", back_populates="owned_by")
+    recipes = relationship("Recipe", back_populates="user",)
+    standard_user = relationship("StandardUser", back_populates="user", uselist=False, cascade="all, delete")
+    admin_user = relationship("AdminUser", back_populates="user", uselist=False, cascade="all, delete")
+    pantry_transactions = relationship("PantryTransaction", back_populates="user", cascade="all, delete")
+    ingredients = relationship("Ingredient", back_populates="user",)
+    grocery_list = relationship("GroceryList", back_populates="user", uselist=False, cascade="all, delete")
+    owns = relationship("HomeInventory", back_populates="owned_by", cascade="all, delete")
 
 
 class StandardUser(Base):
@@ -87,7 +87,7 @@ class Recipe(Base):
     cuisine_type = Column(String)
     servings = Column(Integer)
 
-    user_id = Column(String(36), ForeignKey("users.user_id"))
+    user_id = Column(String(36), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
     grocery_list_id = Column(String(36), ForeignKey("grocery_lists.list_id"))
 
     # relationships
@@ -102,7 +102,7 @@ class Ingredient(Base):
     ingredient_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
     # ingredient_name = Column(String(255), nullable=False)
     ingredient_type = Column(String(255), nullable=False)
-    user_id = Column(String(36), ForeignKey("users.user_id"))
+    user_id = Column(String(36), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
 
     # relationships
     user = relationship("User", back_populates="ingredients")

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from database import engine, get_db
 from typing import List
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer
 
 from utils.get_current_user import get_current_user
 
@@ -62,14 +62,35 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     db.commit()
     db.refresh(home_inventory)
 
-    # Creates new grocery list unique to created user
+    # TODO: Creates new grocery list unique to created user
 
     return db_standard_user
 
-# Update user profile
+# TODO: Update user profile
 # @router.put("/user/{user_uuid}")
 # async def update_user():
 
 # Delete a user (admin only)
-# @router.delete("/user/{user_uuid}")
-# async def delete_user():
+@router.delete("/user/")
+async def delete_user(request: schemas.UserDelete, db: Session = Depends(get_db), current_user: models.AdminUser = Depends(get_current_user)):
+    permissions = current_user.permissions
+    user_email = request.email
+    print(f"User email: {user_email}")
+    if permissions is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized action",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    user_to_delete = db.query(models.User).filter(models.User.email == user_email).first()
+    print(f"DEBUG: variable is {user_to_delete}")
+    if not user_to_delete:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    db.delete(user_to_delete)
+    db.commit()
+
+    return {"detail": "User deleted successfully"}
+

@@ -48,13 +48,13 @@ async def updateHomeInventory(inventory: schemas.HomeInventoryIngredientBase, db
 
   return new_db_home_inv_ingr
 
-# Get all items in current users inventory
+# TODO: Get all items in current users inventory
 # @router.get("/home_inventory/", response_model=schemas.HomeInventory)
 # async def updateHomeInventory(inventory: schemas.HomeInventoryIngredientBase, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
 
-# Update current quantity of item in current users inventory, should go into Pantry Transaction
+# TODO: Update current quantity of item in current users inventory, should go into Pantry Transaction
 
-# Delete items in current users inventory. This will allow user to delete items
+# TODO: Delete items in current users inventory. This will allow user to delete items
 # We would also need a delete item from inventory when a recipe is used
 # - When a recipe is used, pantry transaction creates  anew transaction that reduces the quantity of item in inventory
 # 	- If inventory quantity is negative, add that item to grocery list and notify user recipe can't be cooked
