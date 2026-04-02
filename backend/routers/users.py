@@ -62,7 +62,14 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     db.commit()
     db.refresh(home_inventory)
 
-    # TODO: Creates new grocery list unique to created user
+    # Creates new grocery list unique to created user
+    grocery_list = models.GroceryList(
+        user_id = new_user.user_id
+    )
+
+    db.add(grocery_list)
+    db.commit()
+    db.refresh(grocery_list)
 
     return db_standard_user
 
@@ -75,7 +82,6 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
 async def delete_user(request: schemas.UserDelete, db: Session = Depends(get_db), current_user: models.AdminUser = Depends(get_current_user)):
     permissions = current_user.permissions
     user_email = request.email
-    print(f"User email: {user_email}")
     if permissions is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -83,7 +89,6 @@ async def delete_user(request: schemas.UserDelete, db: Session = Depends(get_db)
             headers={"WWW-Authenticate": "Bearer"},
         )
     user_to_delete = db.query(models.User).filter(models.User.email == user_email).first()
-    print(f"DEBUG: variable is {user_to_delete}")
     if not user_to_delete:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

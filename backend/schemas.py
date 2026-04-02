@@ -137,18 +137,21 @@ class GroceryListItem(GroceryListItemBase):
     grocery_item_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
-    
+
 # -----------------------------
 # Grocery List Extra Schemas
 # -----------------------------
 class GroceryListItemAdd(BaseModel):
-    ingredient_id: UUID
+    ingredient_type: str
     qty_needed: int
 
 
 class GroceryListItemUpdate(BaseModel):
+    ingredient_type: str
     qty_needed: int
 
+class GroceryListItemDelete(BaseModel):
+    ingredient_type: str
 
 class GroceryListWithItems(BaseModel):
     list_id: UUID
