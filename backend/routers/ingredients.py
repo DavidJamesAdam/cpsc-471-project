@@ -13,8 +13,9 @@ models.Base.metadata.create_all(bind=engine)
 
 router = APIRouter()
 
-@router.post("/ingredients/", response_model=schemas.Ingredient)
-async def create_ingredient(ingredient: schemas.IngredientCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+# Create new ingredient
+@router.post("/ingredients/", response_model=schemas.IngredientCreate)
+async def create_ingredient(ingredient: schemas.Ingredient, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
   db_ingredient = db.query(models.Ingredient).filter(models.Ingredient.ingredient_type == ingredient.ingredient_type).first()
   if db_ingredient:
     raise HTTPException(status_code=400, detail="Ingredient already exists")
@@ -30,3 +31,7 @@ async def create_ingredient(ingredient: schemas.IngredientCreate, db: Session = 
   db.refresh(new_db_ingredient)
 
   return new_db_ingredient
+
+# TODO: Update name of ingredient (admin only)
+
+# TODO: Delete ingredient from DB (admin only)
