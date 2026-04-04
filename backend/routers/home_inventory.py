@@ -23,18 +23,17 @@ async def updateHomeInventory(inventory: schemas.HomeInventoryIngredientBase, db
     raise HTTPException(status_code=404, detail="Home inventory not found")
   inventory_id = db_inventory.inventory_id
 
-  db_home_inv_ingr = db.query(models.HomeInventoryIngredient).filter(
-        models.HomeInventoryIngredient.inventory_ingredient_id == str(inventory_id)
-    ).first()
-
-  if db_home_inv_ingr:
-    raise HTTPException(status_code=400, detail="Home inventory already contains ingredient")
-
   ingredient = db.query(models.Ingredient).filter(
       models.Ingredient.ingredient_type == inventory.ingredient_type
   ).first()
   if not ingredient:
       raise HTTPException(status_code=404, detail="Ingredient not found")
+
+  db_home_inv_ingr = db.query(models.HomeInventoryIngredient).filter(
+        models.HomeInventoryIngredient.ingredient_id == str(ingredient.ingredient_id)
+    ).first()
+  if db_home_inv_ingr:
+    raise HTTPException(status_code=400, detail="Home inventory already contains ingredient")
 
   new_db_home_inv_ingr = models.HomeInventoryIngredient(
     inventory_id = db_inventory.inventory_id,
