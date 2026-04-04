@@ -204,6 +204,9 @@ class HomeInventoryIngredientBase(BaseModel):
     current_quantity: int
     ingredient_type: str
 
+class deleteHomeInventoryItem(BaseModel):
+    ingredient_type: str
+
 # -----------------------------
 # Pantry Transaction Schemas
 # -----------------------------
