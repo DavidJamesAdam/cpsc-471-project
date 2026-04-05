@@ -11,20 +11,48 @@ import models, schemas
 router = APIRouter()
 
 # Create new recipe
-@router.post("/recipes/", response_model=schemas.Recipe)
+@router.post("/recipes/")
 async def create_recipe(recipe: schemas.RecipeCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     current_user_id = current_user.user_id
+    existing_recipe = db.query(models.Recipe).filter(models.Recipe.name_of_recipe == recipe.name_of_recipe, models.Recipe.user_id == current_user_id)
+    if existing_recipe:
+        raise HTTPException(status_code=409, detail="Recipe already exists for current user")
     db_recipe = models.Recipe(
-        name_of_recipe = recipe.name_of_recipe,
-        instructions = recipe.instructions,
-        difficulty_level = recipe.difficulty_level,
-        cuisine_type = recipe.cuisine_type,
-        servings = recipe.servings,
-        user_id = current_user_id
-        )
+        name_of_recipe=recipe.name_of_recipe,
+        instructions=recipe.instructions,
+        difficulty_level=recipe.difficulty_level,
+        cuisine_type=recipe.cuisine_type,
+        servings=recipe.servings,
+        user_id=current_user_id
+    )
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
+
+    # 2. Link ingredients
+    for ingredient_obj in recipe.ingredients:
+        db_ingredient = db.query(models.Ingredient).filter(
+            models.Ingredient.ingredient_type == ingredient_obj.ingredient_type
+        ).first()
+        # If ingredient doesn't currently exist in db, create new ingredient
+        if not db_ingredient:
+            new_db_ingredient = models.Ingredient(
+                ingredient_type=ingredient_obj.ingredient_type,
+                user_id=current_user.user_id
+            )
+            db.add(new_db_ingredient)
+            db.commit()
+            db.refresh(new_db_ingredient)
+            db_ingredient = new_db_ingredient
+        # Create the recipeItem link
+        db_recipe_item = models.RecipeIngredient(
+            recipe_id=db_recipe.recipe_id,
+            ingredient_id=db_ingredient.ingredient_id,
+            quantity_required=ingredient_obj.quantity_required,
+            unit=ingredient_obj.unit
+        )
+        db.add(db_recipe_item)
+    db.commit()
     return db_recipe
 
 # Get all recipes

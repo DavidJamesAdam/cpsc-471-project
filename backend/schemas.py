@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from uuid import UUID
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 
 # -----------------------------
@@ -107,14 +107,46 @@ class RecipeBase(BaseModel):
     difficulty_level: Optional[str] = None
     cuisine_type: Optional[str] = None
     servings: Optional[int] = None
+    ingredients: List[str]
     user_id: Optional[UUID] = None
-    grocery_list_id: Optional[UUID] = None
 
-class RecipeCreate(RecipeBase):
-    pass
+class IngredientInRecipe(BaseModel):
+    ingredient_type: str
+    quantity_required: int
+    unit: str
+
+class RecipeCreate(BaseModel):
+    name_of_recipe: str
+    instructions: Optional[str] = None
+    difficulty_level: Optional[str] = None
+    cuisine_type: Optional[str] = None
+    servings: Optional[int] = None
+    ingredients: List[IngredientInRecipe]
+    user_id: Optional[UUID] = None
 
 class Recipe(RecipeBase):
     recipe_id: UUID
+
+    model_config = ConfigDict(from_attributes=True)
+
+# -----------------------------
+# Recipe Ingredient Schemas
+# -----------------------------
+class RecipeIngredientBase(BaseModel):
+    quantity_required: Optional[int] = None
+    unit: Optional[str] = None
+
+
+class RecipeIngredientCreate(RecipeIngredientBase):
+    ingredient_id: UUID
+    recipe_id: UUID
+    recipe_ingredient_id: UUID
+
+
+class RecipeIngredient(RecipeIngredientBase):
+    ingredient_id: UUID
+    recipe_id: UUID
+    recipe_ingredient_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -161,26 +193,6 @@ class GroceryListWithItems(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# -----------------------------
-# Recipe Ingredient Schemas
-# -----------------------------
-class RecipeIngredientBase(BaseModel):
-    quantity_required: Optional[int] = None
-    unit: Optional[str] = None
-
-
-class RecipeIngredientCreate(RecipeIngredientBase):
-    ingredient_id: UUID
-    recipe_id: UUID
-    recipe_ingredient_id: UUID
-
-
-class RecipeIngredient(RecipeIngredientBase):
-    ingredient_id: UUID
-    recipe_id: UUID
-    recipe_ingredient_id: UUID
-
-    model_config = ConfigDict(from_attributes=True)
 
 
 # -----------------------------
