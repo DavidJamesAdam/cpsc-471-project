@@ -32,6 +32,11 @@ async def create_ingredient(ingredient: schemas.Ingredient, db: Session = Depend
 
   return new_db_ingredient
 
+@router.get("/ingredients/", response_model=List[schemas.Ingredient])
+async def get_all_ingredients(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    ingredients = db.query(models.Ingredient).offset(skip).limit(limit).all()
+    return ingredients
+
 # TODO: Update name of ingredient (admin only)
 
 # TODO: Delete ingredient from DB (admin only)
