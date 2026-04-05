@@ -20,7 +20,7 @@ Home Inventory
 - Update quantity of current items in inventory
 
 Ingredients
-- Get all ingredients
+~~- Get all ingredients~~
 - Update name of ingredient (Admin only)
 - Delete ingredient from DB (Admin only)
 
