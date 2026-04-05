@@ -31,15 +31,17 @@ Pantry transation
 Recipes
 ~~- Allow user to create recipe~~
 ~~- Allow user to get own recipes and search DB for all recipes~~
+- Allow admin to update any recipe (requires admin auth check)
 - Allow user to update own recipe
 &#x09;- User cannot update other users recipes
+- Allow admin to delete any recipe (requires admin auth check)
 - Allow user to delete own recipe
 &#x09;- Can't delete other user's recipe
 
 Recipe ingredient
-- Only populates when recipe is created
-&#x09;- Used for retrieving ingredients for a specific recipe
-- Get all ingredients based on recipe ID
+~~- Only populates when recipe is created~~
+&#x09;~~- Used for retrieving ingredients for a specific recipe~~
+~~- Get all ingredients based for specific recipe~~
 - Would update based on user Updating recipe
 - Tuples would be removed/added as user updates recipe
 

@@ -8,6 +8,8 @@ from utils.get_current_user import get_current_user
 from database import get_db
 import models, schemas
 
+from typing import List
+
 router = APIRouter()
 
 # Create new recipe
@@ -81,7 +83,7 @@ async def get_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
     return db_recipe
 
 # Update specific recipe
-# TODO: Only user can update their own recipe. Admin get update any recipe
+# TODO: Only user can update their own recipe. Admin can update any recipe
 @router.put("/recipes/{recipe_id}", response_model=schemas.Recipe)
 async def update_recipe(
     recipe_id: UUID,
@@ -119,3 +121,33 @@ async def delete_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
     db.commit()
 
     return {"message": "Recipe deleted successfully"}
+
+@router.get("/recipes/ingredients/", response_model=List[schemas.GetRecipeIngredient])
+async def get_recipe_ingredients(recipe_name: str, skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    recipe = db.query(models.Recipe).filter(models.Recipe.name_of_recipe == recipe_name).first()
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    print(recipe.recipe_id)
+
+    recipe_ingredients = (
+        db.query(models.RecipeIngredient, models.Ingredient)
+        .join(models.Ingredient, models.RecipeIngredient.ingredient_id == models.Ingredient.ingredient_id)
+        .filter(models.RecipeIngredient.recipe_id == recipe.recipe_id)
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+    print(recipe_ingredients)
+
+    # Build the response list
+    result = [
+        schemas.GetRecipeIngredient(
+            ingredient_type=ingredient.ingredient_type,
+            quantity_required=recipe_ingredient.quantity_required,
+            unit=recipe_ingredient.unit
+        )
+        for recipe_ingredient, ingredient in recipe_ingredients
+    ]
+    print(result)
+    return result

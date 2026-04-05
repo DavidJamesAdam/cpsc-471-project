@@ -150,6 +150,11 @@ class RecipeIngredient(RecipeIngredientBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+class GetRecipeIngredient(BaseModel):
+    ingredient_type: str
+    quantity_required: int
+    unit: str
+
 
 # -----------------------------
 # Grocery List Item Schemas
