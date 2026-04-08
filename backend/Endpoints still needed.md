@@ -9,7 +9,7 @@ Grocery List
 - ~~Get grocery list (and all items) for currently logged in user~~
 
 Grocery list item
-- Create new entry(s) based on recipe ingredients
+~~- Create new entry(s) based on recipe ingredients~~
 - ~~Get items to display~~
 - ~~Allow user to delete items from grocery list~~
 

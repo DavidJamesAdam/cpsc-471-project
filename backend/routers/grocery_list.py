@@ -117,8 +117,8 @@ async def get_missing_recipe_ingredients(
 # Add missing recipe ingredients to user's grocery list
 @router.post(
     "/grocery-list/items/{recipe_id}",
-    response_model=schemas.GroceryListItem,
-    description="Allows user to add an ingredient to current user's grocery list",
+    response_model=List[schemas.GroceryListItem],  # Return a list of added items
+    description="Add all missing ingredients for a recipe to the user's grocery list",
     responses={
         404: {
             "description": "Not found",
@@ -126,31 +126,44 @@ async def get_missing_recipe_ingredients(
                 "application/json": {"example": {"detail": "Recipe not found"}}
             },
         },
-        404: {
-            "description": "Not found",
-            "content": {
-                "application/json": {"example": {"detail": "Ingredient not found"}}
-            },
-        },
-        409: {
-            "description": "Conflict",
-            "content": {
-                "application/json": {
-                    "example": {"detail": "Ingredient already exists in grocery list"}
-                }
-            },
-        },
     },
 )
 async def add_missing_recipe_ingr_to_list(
-    item: schemas.GroceryListItemAdd,
+    recipe_id: str,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
     recipe = db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
-
     if recipe is None:
-            raise HTTPException(status_code=404, detail="Recipe not found")
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    grocery_list = db.query(models.GroceryList).filter(models.GroceryList.user_id == current_user.user_id).first()
+    if grocery_list is None:
+        raise HTTPException(status_code=404, detail="Grocery list not found")
+
+    missing_ingredients = get_missing_ingredients(db, current_user.user_id, recipe_id)
+    added_items = []
+
+    for ingr in missing_ingredients:
+        # Check if already in grocery list
+        exists = db.query(models.GroceryListItem).filter(
+            models.GroceryListItem.list_id == grocery_list.list_id,
+            models.GroceryListItem.ingredient_id == ingr["ingredient_id"]
+        ).first()
+        if exists:
+            continue  # Skip if already exists
+
+        new_item = models.GroceryListItem(
+            list_id=grocery_list.list_id,
+            qty_needed=ingr["qty_missing"],
+            ingredient_id=ingr["ingredient_id"]
+        )
+        db.add(new_item)
+        db.commit()
+        db.refresh(new_item)
+        added_items.append(new_item)
+
+    return added_items
 
 
 # Update quantity of a grocery list item
