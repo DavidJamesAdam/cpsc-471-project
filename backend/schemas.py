@@ -151,6 +151,11 @@ class GetRecipeIngredient(BaseModel):
     quantity_required: int
     unit: str
 
+class MissingIngredient(BaseModel):
+    ingredient_id: str
+    ingredient_type: str
+    qty_missing: int
+
 
 # -----------------------------
 # Grocery List Item Schemas

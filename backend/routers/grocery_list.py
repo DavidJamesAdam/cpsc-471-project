@@ -1,8 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
+from typing import List
 from sqlalchemy.orm import Session
+from uuid import UUID
 
 from database import get_db
 from utils.get_current_user import get_current_user
+from utils.get_missing_ingredients import get_missing_ingredients
 import models, schemas
 
 router = APIRouter(tags=["Grocery List"])
@@ -39,7 +42,7 @@ async def get_my_grocery_list(
 @router.post(
     "/grocery-list/items",
     response_model=schemas.GroceryListItem,
-    description="Adds an ingredient to current user's grocery list",
+    description="Allows user to add an ingredient to current user's grocery list",
     responses={
         404: {
             "description": "Not found",
@@ -80,6 +83,74 @@ async def add_item_to_grocery_list(
     db.refresh(new_item)
 
     return new_item
+
+# Get missing recipe ingredients
+@router.get(
+    "/grocery-list/items/{recipe_id}",
+    response_model=List[schemas.MissingIngredient],
+    description="Allows user to retrieve missing ingredients for a recipe",
+    responses={
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+    },
+)
+async def get_missing_recipe_ingredients(
+    recipe_id: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    recipe = db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
+
+    if recipe is None:
+            raise HTTPException(status_code=404, detail="Recipe not found")
+
+    missingIngredients = get_missing_ingredients(db, current_user.user_id, recipe_id)
+
+
+    return missingIngredients
+
+
+# Add missing recipe ingredients to user's grocery list
+@router.post(
+    "/grocery-list/items/{recipe_id}",
+    response_model=schemas.GroceryListItem,
+    description="Allows user to add an ingredient to current user's grocery list",
+    responses={
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {"example": {"detail": "Ingredient not found"}}
+            },
+        },
+        409: {
+            "description": "Conflict",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient already exists in grocery list"}
+                }
+            },
+        },
+    },
+)
+async def add_missing_recipe_ingr_to_list(
+    item: schemas.GroceryListItemAdd,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    recipe = db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
+
+    if recipe is None:
+            raise HTTPException(status_code=404, detail="Recipe not found")
 
 
 # Update quantity of a grocery list item
@@ -196,11 +267,13 @@ async def delete_grocery_list_item(
 @router.delete(
     "/grocery-list/items/clear/",
     description="Clears all items from current user's grocery list",
-        responses={
+    responses={
         200: {
             "description": "Success",
             "content": {
-                "application/json": {"example": {"detail": "Grocery list successfully cleared"}}
+                "application/json": {
+                    "example": {"detail": "Grocery list successfully cleared"}
+                }
             },
         },
     },
