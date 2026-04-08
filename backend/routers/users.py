@@ -13,21 +13,45 @@ models.Base.metadata.create_all(bind=engine)
 # Define the OAuth2 scheme for token-based authentication
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
-router = APIRouter()
+router = APIRouter(prefix="/users", tags=["Users"])
+
 
 # Get all users
-@router.get("/users/", response_model=List[schemas.StandardUser])
+@router.get(
+    "/",
+    response_model=List[schemas.StandardUser],
+    description="Gets all users in the database",
+)
 async def get_user(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    """
+    Returns a list of all users in the database.
+    """
     users = db.query(models.StandardUser).offset(skip).limit(limit).all()
     return users
 
+
 # Get currently logged in user
-@router.get("/users/me", response_model=schemas.User)
+@router.get(
+    "/me", response_model=schemas.User, description="Gets currently logged in user"
+)
 async def read_users_me(current_user: models.User = Depends(get_current_user)):
     return current_user
 
+
 # Create user
-@router.post("/users/", response_model=schemas.StandardUser)
+@router.post(
+    "/",
+    response_model=schemas.StandardUser,
+    description="Creates new user. Also creates new grocery list and home inventory unique to user",
+    responses={
+        409: {
+            "description": "Conflict",
+            "content": {
+                "application/json": {"example": {"detail": "Email already registered"}}
+            },
+        }
+    },
+)
 async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(get_db)):
 
     # db_user = models.User(**user.model_dump(exclude_unset=True))
@@ -37,16 +61,14 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
 
     hashed_password = auth.get_password_hash(user.user.password)
     new_user = models.User(
-        name=user.user.name,
-        email=user.user.email,
-        password=hashed_password)
+        name=user.user.name, email=user.user.email, password=hashed_password
+    )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
 
     db_standard_user = models.StandardUser(
-        user_id=new_user.user_id,
-        experience_level=user.experience_level
+        user_id=new_user.user_id, experience_level=user.experience_level
     )
 
     db.add(db_standard_user)
@@ -54,18 +76,14 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     db.refresh(db_standard_user)
 
     # Creates new inventory unique to the created user
-    home_inventory = models.HomeInventory(
-        user_id=new_user.user_id
-    )
+    home_inventory = models.HomeInventory(user_id=new_user.user_id)
 
     db.add(home_inventory)
     db.commit()
     db.refresh(home_inventory)
 
     # Creates new grocery list unique to created user
-    grocery_list = models.GroceryList(
-        user_id = new_user.user_id
-    )
+    grocery_list = models.GroceryList(user_id=new_user.user_id)
 
     db.add(grocery_list)
     db.commit()
@@ -73,13 +91,34 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
 
     return db_standard_user
 
+
 # TODO: Update user profile
 # @router.put("/user/{user_uuid}")
 # async def update_user():
 
+
 # Delete a user (admin only)
-@router.delete("/user/")
-async def delete_user(request: schemas.UserDelete, db: Session = Depends(get_db), current_user: models.AdminUser = Depends(get_current_user)):
+@router.delete(
+    "/",
+    description="Deletes a user. Admin functionality only.",
+    responses={
+        200: {
+            "description": "User successfully deleted",
+            "content": {
+                "application/json": {"example": {"detail": "User successfully deleted"}}
+            },
+        },
+        404: {
+            "description": "User not found",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        },
+    },
+)
+async def delete_user(
+    request: schemas.UserDelete,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
     permissions = current_user.permissions
     user_email = request.email
     if permissions is None:
@@ -88,14 +127,14 @@ async def delete_user(request: schemas.UserDelete, db: Session = Depends(get_db)
             detail="Unauthorized action",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    user_to_delete = db.query(models.User).filter(models.User.email == user_email).first()
+    user_to_delete = (
+        db.query(models.User).filter(models.User.email == user_email).first()
+    )
     if not user_to_delete:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
     db.delete(user_to_delete)
     db.commit()
 
-    return {"detail": "User deleted successfully"}
-
+    return {"detail": "User successfully deleted"}

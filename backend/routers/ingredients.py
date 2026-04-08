@@ -11,10 +11,12 @@ import models, schemas, auth
 
 models.Base.metadata.create_all(bind=engine)
 
-router = APIRouter()
+router = APIRouter(
+  tags=["Ingredients"]
+)
 
 # Create new ingredient
-@router.post("/ingredients/", response_model=schemas.IngredientCreate)
+@router.post("/ingredients/", response_model=schemas.IngredientCreate, description="Creates an ingredient.")
 async def create_ingredient(ingredient: schemas.Ingredient, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
   db_ingredient = db.query(models.Ingredient).filter(models.Ingredient.ingredient_type == ingredient.ingredient_type).first()
   if db_ingredient:
@@ -32,7 +34,8 @@ async def create_ingredient(ingredient: schemas.Ingredient, db: Session = Depend
 
   return new_db_ingredient
 
-@router.get("/ingredients/", response_model=List[schemas.Ingredient])
+# Gets all ingredients
+@router.get("/ingredients/", response_model=List[schemas.Ingredient], description="Gets all ingredients from database.")
 async def get_all_ingredients(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     ingredients = db.query(models.Ingredient).offset(skip).limit(limit).all()
     return ingredients

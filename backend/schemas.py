@@ -101,14 +101,15 @@ class GroceryList(GroceryListBase):
 # -----------------------------
 # Recipe Schemas
 # -----------------------------
-class RecipeBase(BaseModel):
+class GetRecipe(BaseModel):
     name_of_recipe: str
     instructions: Optional[str] = None
     difficulty_level: Optional[str] = None
     cuisine_type: Optional[str] = None
     servings: Optional[int] = None
-    ingredients: List[str]
     user_id: Optional[UUID] = None
+    recipe_id: UUID
+    model_config = ConfigDict(from_attributes=True)
 
 class IngredientInRecipe(BaseModel):
     ingredient_type: str
@@ -123,11 +124,6 @@ class RecipeCreate(BaseModel):
     servings: Optional[int] = None
     ingredients: List[IngredientInRecipe]
     user_id: Optional[UUID] = None
-
-class Recipe(RecipeBase):
-    recipe_id: UUID
-
-    model_config = ConfigDict(from_attributes=True)
 
 # -----------------------------
 # Recipe Ingredient Schemas
