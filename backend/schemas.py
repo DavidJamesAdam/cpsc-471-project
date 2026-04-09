@@ -131,6 +131,14 @@ class RecipeCreate(BaseModel):
     ingredients: List[IngredientInRecipe]
     user_id: Optional[UUID] = None
 
+class updateRecipe(BaseModel):
+    name_of_recipe: Optional[str] = None
+    instructions: Optional[str] = None
+    difficulty_level: Optional[str] = None
+    cuisine_type: Optional[str] = None
+    servings: Optional[int] = None
+    ingredients: Optional[List[IngredientInRecipe]] = None
+
 # -----------------------------
 # Recipe Ingredient Schemas
 # -----------------------------

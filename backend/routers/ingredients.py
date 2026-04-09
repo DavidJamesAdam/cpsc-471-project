@@ -119,10 +119,9 @@ async def update_ingredient(
     return ingredient
 
 
-# TODO: Delete ingredient from DB (admin only)
+# Delete ingredient from DB (admin only)
 @router.delete(
     "/ingredients/",
-    # response_model=schemas.Ingredient,
     description="Allows admin to delete ingredient",
     responses={
         403: {

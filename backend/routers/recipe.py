@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from utils.get_current_user import get_current_user
@@ -145,47 +145,24 @@ async def get_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
     return db_recipe
 
 
-# Update specific recipe
-# TODO: Only user can update their own recipe. Admin can update any recipe
+# Admin Update specific recipe
+# TODO: Need to update ingredients some how...
 @router.put(
-    "/recipes/{recipe_id}",
-    response_model=schemas.GetRecipe,
-    description="Updates specific recipe",
-)
-async def update_recipe(
-    recipe_id: UUID, recipe: schemas.RecipeCreate, db: Session = Depends(get_db)
-):
-    db_recipe = (
-        db.query(models.Recipe)
-        .filter(models.Recipe.recipe_id == str(recipe_id))
-        .first()
-    )
-
-    if db_recipe is None:
-        raise HTTPException(status_code=404, detail="Recipe not found")
-
-    update_data = recipe.model_dump(exclude_unset=True)
-
-    for key, value in update_data.items():
-        setattr(db_recipe, key, value)
-
-    db.commit()
-    db.refresh(db_recipe)
-    return db_recipe
-
-
-# Delete speicific recipe
-# TODO: only user can delete their own recipe. Admin should be able to delete any recipe
-@router.delete(
-    "/recipes/{recipe_id}",
-    description="Deletes a specific recipe.",
+    "/recipes/admin/{recipe_id}",
+    description="Updates specific recipe. Admin can update any recipe.",
     responses={
         200: {
-            "description": "Recipe successfully deleted",
+            "description": "Recipe successfully updated",
             "content": {
                 "application/json": {
-                    "example": {"detail": "Recipe successfully deleted"}
+                    "example": {"detail": "Recipe successfully updated"}
                 }
+            },
+        },
+        401: {
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {"example": {"detail": "Unauthorized access"}}
             },
         },
         404: {
@@ -196,7 +173,145 @@ async def update_recipe(
         },
     },
 )
-async def delete_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
+async def admin_update_recipe(
+    recipe_id: UUID,
+    update_recipe: schemas.updateRecipe,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    permissions = current_user.permissions
+    if permissions is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized action",
+        )
+    recipe = (
+        db.query(models.Recipe)
+        .filter(models.Recipe.recipe_id == str(recipe_id))
+        .first()
+    )
+
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    update_data = update_recipe.model_dump(exclude_unset=True)
+
+    for key, value in update_data.items():
+        setattr(recipe, key, value)
+
+    db.commit()
+    db.refresh(recipe)
+    return {f"Recipe successfully updated."}
+
+
+# User update a recipe they created
+# TODO: Need to update ingredients some how...
+@router.put(
+    "/recipes/{recipe_id}",
+    description="Updates specific recipe user owns. User cannot update a recipe they have not created.",
+    responses={
+        200: {
+            "description": "Recipe successfully updated",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Recipe successfully updated"}
+                }
+            },
+        },
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+        409: {
+            "description": "Conflict",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe already exists"}}
+            },
+        },
+    },
+)
+async def user_update_recipe(
+    recipe_id: UUID,
+    update_recipe: schemas.updateRecipe,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    current_user_id = current_user.user_id
+    user_recipe = (
+        db.query(models.Recipe)
+        .filter(
+            models.Recipe.recipe_id == str(recipe_id),
+            models.Recipe.user_id == str(current_user_id),
+        )
+        .first()
+    )
+
+    if user_recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    existing_recipe = (
+        db.query(models.Recipe)
+        .filter(
+            models.Recipe.name_of_recipe == update_recipe.name_of_recipe,
+        )
+        .first()
+    )
+
+    if existing_recipe:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Recipe already exists"
+        )
+
+    update_data = update_recipe.model_dump(exclude_unset=True)
+
+    for key, value in update_data.items():
+        setattr(user_recipe, key, value)
+
+    db.commit()
+    db.refresh(user_recipe)
+    return {f"Recipe successfully updated."}
+
+
+# Admin Deletes speicific recipe
+@router.delete(
+    "/recipes/admin/{recipe_id}",
+    description="Deletes a specific recipe. Admin can delete any recipe.",
+    responses={
+        200: {
+            "description": "Recipe successfully deleted",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Recipe successfully deleted"}
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {"example": {"detail": "Unauthorized Access"}}
+            },
+        },
+        404: {
+            "description": "Recipe not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+    },
+)
+async def admin_delete_recipe(
+    recipe_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    permissions = current_user.permissions
+    if permissions is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized action",
+        )
     db_recipe = (
         db.query(models.Recipe)
         .filter(models.Recipe.recipe_id == str(recipe_id))
@@ -209,7 +324,57 @@ async def delete_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
     db.delete(db_recipe)
     db.commit()
 
-    return {"message": "Recipe successfully"}
+    return {"message": "Recipe successfully deleted"}
+
+# User deletes a recipe they own
+@router.delete(
+    "/recipes/{recipe_id}",
+    description="Deletes a specific recipe. User can only delete a recipe they've created.",
+    responses={
+        200: {
+            "description": "Recipe successfully deleted",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Recipe successfully deleted"}
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {"example": {"detail": "Unauthorized Access"}}
+            },
+        },
+        404: {
+            "description": "Recipe not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+    },
+)
+async def user_delete_recipe(
+    recipe_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    current_user_id = current_user.user_id
+    user_recipe = (
+        db.query(models.Recipe)
+        .filter(
+            models.Recipe.recipe_id == str(recipe_id),
+            models.Recipe.user_id == str(current_user_id),
+        )
+        .first()
+    )
+
+    if user_recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    db.delete(user_recipe)
+    db.commit()
+
+    return {"message": "Recipe successfully deleted"}
 
 
 # Gets all ingredients for a recipe

@@ -107,7 +107,7 @@ async def updateHomeInventory(
 # TODO: Update current quantity of item in current users inventory, should go into Pantry Transaction
 
 
-# TODO: Delete items in current users inventory. This will allow user to delete items
+# Delete items in current users inventory. This will allow user to delete items
 @router.delete(
     "/home_inventory/",
     description="Deletes an item in current users inventory.",
