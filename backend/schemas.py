@@ -78,9 +78,12 @@ class IngredientBase(BaseModel):
 class IngredientCreate(IngredientBase):
     pass
 
-
 class Ingredient(IngredientBase):
-    ingredient_id: UUID
+    ingredient_id: Optional[UUID] = None
+    model_config = ConfigDict(from_attributes=True)
+
+class updateIngredient(BaseModel):
+    ingredient_type: str
     model_config = ConfigDict(from_attributes=True)
 
 
