@@ -116,11 +116,11 @@ class Ingredient(Base):
     user_id = Column(String(36), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
 
     # relationships
-    user = relationship("User", back_populates="ingredients")
-    recipe_ingredients = relationship("RecipeIngredient", back_populates="ingredient")
-    grocery_list_items = relationship("GroceryListItem", back_populates="ingredient")
-    pantry_transactions = relationship("PantryTransaction", back_populates="ingredient")
-    home_inventory_ingredient = relationship("HomeInventoryIngredient", back_populates="ingredient")
+    user = relationship("User", back_populates="ingredients", cascade="all, delete")
+    recipe_ingredients = relationship("RecipeIngredient", back_populates="ingredient", cascade="all, delete")
+    grocery_list_items = relationship("GroceryListItem", back_populates="ingredient", cascade="all, delete")
+    pantry_transactions = relationship("PantryTransaction", back_populates="ingredient", cascade="all, delete")
+    home_inventory_ingredient = relationship("HomeInventoryIngredient", back_populates="ingredient", cascade="all, delete")
 
 class RecipeIngredient(Base):
     __tablename__ = "recipe_ingredients"

@@ -86,6 +86,9 @@ class updateIngredient(BaseModel):
     ingredient_type: str
     model_config = ConfigDict(from_attributes=True)
 
+class deleteIngredient(BaseModel):
+    ingredient_type: str
+
 
 # -----------------------------
 # Grocery List Schemas

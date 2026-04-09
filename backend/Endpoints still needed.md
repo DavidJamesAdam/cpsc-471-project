@@ -21,7 +21,7 @@ Home Inventory
 
 Ingredients
 ~~- Get all ingredients~~
-- Update name of ingredient (Admin only)
+~~- Update name of ingredient (Admin only)~~
 - Delete ingredient from DB (Admin only)
 
 Pantry transation

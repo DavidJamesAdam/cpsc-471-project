@@ -120,3 +120,43 @@ async def update_ingredient(
 
 
 # TODO: Delete ingredient from DB (admin only)
+@router.delete(
+    "/ingredients/",
+    # response_model=schemas.Ingredient,
+    description="Allows admin to delete ingredient",
+    responses={
+        403: {
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {"example": {"detail": "Unauthorized access"}}
+            },
+        },
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {"example": {"detail": "Ingredient not found"}}
+            },
+        },
+    },
+)
+async def delete_ingredient(
+    delete_ingredient: schemas.deleteIngredient,  # new type in body
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    user_permissions = current_user.permissions
+    if user_permissions is None:
+        raise HTTPException(status_code=403, detail="Unauthorized access")
+
+    ingredient = (
+        db.query(models.Ingredient)
+        .filter(models.Ingredient.ingredient_type == delete_ingredient.ingredient_type)
+        .first()
+    )
+    if ingredient is None:
+        raise HTTPException(status_code=404, detail="Ingredient not found")
+
+    db.delete(ingredient)
+    db.commit()
+
+    return {f"Ingredient {ingredient.ingredient_type} successfully deleted."}
