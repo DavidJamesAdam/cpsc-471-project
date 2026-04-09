@@ -14,10 +14,10 @@ Grocery list item
 ~~- Allow user to delete items from grocery list~~
 
 Home Inventory
-- Get home inventory for currently logged in user
+~~- Get home inventory for currently logged in user~~
 - Delete home inventory item if recipe is "used"
   - ~~Allow user to delete items as well~~
-- Update quantity of current items in inventory
+~~- Update quantity of current items in inventory~~
 
 Ingredients
 ~~- Get all ingredients~~

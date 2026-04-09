@@ -232,7 +232,15 @@ class HomeInventory(HomeInventoryBase):
 # -----------------------------
 # Home Inventory Ingredient Schemas
 # -----------------------------
-class HomeInventoryIngredientBase(BaseModel):
+class createHomeInventoryIngredient(BaseModel):
+    current_quantity: int
+    ingredient_type: str
+
+class getHomeInventoryItems(BaseModel):
+    current_quantity: int
+    ingredient_type: str
+
+class updateHomeInventoryIngredient(BaseModel):
     current_quantity: int
     ingredient_type: str
 
