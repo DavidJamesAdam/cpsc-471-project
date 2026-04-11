@@ -15,7 +15,7 @@ Grocery list item
 
 Home Inventory
 ~~- Get home inventory for currently logged in user~~
-- Delete home inventory item if recipe is "used"
+~~- Delete/update home inventory item if recipe is "used"~~
   - ~~Allow user to delete items as well~~
 ~~- Update quantity of current items in inventory~~
 

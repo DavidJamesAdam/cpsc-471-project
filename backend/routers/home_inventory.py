@@ -138,7 +138,6 @@ async def get_home_inventory_item(
 
 
 # Update current quantity of item in current users inventory
-# TODO: User can manually update inventory, but also need to update inventory when they've used a recipe
 @router.put(
     "/home_inventory/",
     description="User can update item quantites in their inventory",
