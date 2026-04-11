@@ -96,14 +96,58 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
 @router.put(
     "/",
     description="Allows user to update their name, email, and experience level",
-    responses={},
+    responses={
+        200: {
+            "description": "Success",
+            "content": {
+                "application/json": {"example": {"detail": "User successfully deleupdatedted"}}
+            },
+        },
+        400: {
+            "description": "Bad Request",
+            "content": {"application/json": {"example": {"detail": "Email already registered"}}},
+        },
+    },
 )
 async def update_user(
-    update_user = schemas.UpdateStandardUser,
+    update_data: schemas.UpdateStandardUser,
     db: Session = Depends(get_db),
-    current_user: models.AdminUser = Depends(get_current_user),
+    current_user: models.User = Depends(get_current_user),
 ):
-    current_user_id = current_user.user_id
+    standard_user = (
+        db.query(models.StandardUser)
+        .filter(models.StandardUser.user_id == current_user.user_id)
+        .first()
+    )
+    if not standard_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Standard user profile not found",
+        )
+
+    # Update User table fields (name, email)
+    if update_data.name is not None:
+        standard_user.user.name = update_data.name
+    if update_data.email is not None:
+        existing = (
+            db.query(models.User)
+            .filter(
+                models.User.email == update_data.email,
+                models.User.user_id != current_user.user_id,
+            )
+            .first()
+        )
+        if existing:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        standard_user.user.email = update_data.email
+
+    # Update StandardUser table field (experience_level)
+    if update_data.experience_level is not None:
+        standard_user.experience_level = update_data.experience_level
+
+    db.commit()
+    db.refresh(standard_user)
+    return {"User successfully updated"}
 
 
 # Delete a user (admin only)
