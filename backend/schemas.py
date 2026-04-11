@@ -21,6 +21,7 @@ class User(UserBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class UserDelete(BaseModel):
     email: EmailStr
 
@@ -41,6 +42,7 @@ class StandardUser(StandardUserBase):
     user: User
 
     model_config = ConfigDict(from_attributes=True)
+
 
 class UpdateStandardUser(UserBase):
     name: Optional[str] = None
@@ -72,6 +74,7 @@ class Token(BaseModel):
     access_token: str
     token_type: str
 
+
 # -----------------------------
 # Ingredient Schemas
 # -----------------------------
@@ -83,13 +86,16 @@ class IngredientBase(BaseModel):
 class IngredientCreate(IngredientBase):
     pass
 
+
 class Ingredient(IngredientBase):
     ingredient_id: Optional[UUID] = None
     model_config = ConfigDict(from_attributes=True)
 
+
 class updateIngredient(BaseModel):
     ingredient_type: str
     model_config = ConfigDict(from_attributes=True)
+
 
 class deleteIngredient(BaseModel):
     ingredient_type: str
@@ -101,13 +107,16 @@ class deleteIngredient(BaseModel):
 class GroceryListBase(BaseModel):
     pass
 
+
 class GroceryListCreate(GroceryListBase):
     pass
+
 
 class GroceryList(GroceryListBase):
     list_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
+
 
 # -----------------------------
 # Recipe Schemas
@@ -122,10 +131,12 @@ class GetRecipe(BaseModel):
     recipe_id: UUID
     model_config = ConfigDict(from_attributes=True)
 
+
 class IngredientInRecipe(BaseModel):
     ingredient_type: str
     quantity_required: int
     unit: str
+
 
 class RecipeCreate(BaseModel):
     name_of_recipe: str
@@ -136,13 +147,14 @@ class RecipeCreate(BaseModel):
     ingredients: List[IngredientInRecipe]
     user_id: Optional[UUID] = None
 
+
 class updateRecipe(BaseModel):
     name_of_recipe: Optional[str] = None
     instructions: Optional[str] = None
     difficulty_level: Optional[str] = None
     cuisine_type: Optional[str] = None
     servings: Optional[int] = None
-    ingredients: Optional[List[IngredientInRecipe]] = None
+
 
 # -----------------------------
 # Recipe Ingredient Schemas
@@ -165,10 +177,12 @@ class RecipeIngredient(RecipeIngredientBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class GetRecipeIngredient(BaseModel):
     ingredient_type: str
     quantity_required: int
     unit: str
+
 
 class MissingIngredient(BaseModel):
     ingredient_id: str
@@ -195,6 +209,7 @@ class GroceryListItem(GroceryListItemBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 # -----------------------------
 # Grocery List Extra Schemas
 # -----------------------------
@@ -207,8 +222,10 @@ class GroceryListItemUpdate(BaseModel):
     ingredient_type: str
     qty_needed: int
 
+
 class GroceryListItemDelete(BaseModel):
     ingredient_type: str
+
 
 class GroceryListWithItems(BaseModel):
     list_id: UUID
@@ -218,21 +235,22 @@ class GroceryListWithItems(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-
-
 # -----------------------------
 # Home Inventory Schemas
 # -----------------------------
 class HomeInventoryBase(BaseModel):
     pass
 
+
 class HomeInventoryCreate(HomeInventoryBase):
     pass
+
 
 class HomeInventory(HomeInventoryBase):
     inventory_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
+
 
 # -----------------------------
 # Home Inventory Ingredient Schemas
@@ -241,16 +259,20 @@ class createHomeInventoryIngredient(BaseModel):
     current_quantity: int
     ingredient_type: str
 
+
 class getHomeInventoryItems(BaseModel):
     current_quantity: int
     ingredient_type: str
+
 
 class updateHomeInventoryIngredient(BaseModel):
     current_quantity: int
     ingredient_type: str
 
+
 class deleteHomeInventoryItem(BaseModel):
     ingredient_type: str
+
 
 # -----------------------------
 # Pantry Transaction Schemas

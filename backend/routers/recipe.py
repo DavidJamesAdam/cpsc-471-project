@@ -146,7 +146,6 @@ async def get_recipe(recipe_id: UUID, db: Session = Depends(get_db)):
 
 
 # Admin Update specific recipe
-# TODO: Need to update ingredients some how...
 @router.put(
     "/recipes/admin/{recipe_id}",
     description="Updates specific recipe. Admin can update any recipe.",
@@ -204,8 +203,170 @@ async def admin_update_recipe(
     return {f"Recipe successfully updated."}
 
 
+# Admin add ingredient to any recipe
+@router.post(
+    "/recipes/admin/{recipe_id}/ingredients",
+    description="Admin adds an ingredient to any recipe.",
+    responses={
+        200: {
+            "description": "Ingredient added to recipe",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient added to recipe"}
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {"example": {"detail": "Unauthorized action"}}
+            },
+        },
+        404: {
+            "description": "Recipe not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+        409: {
+            "description": "Ingredient already in recipe",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient already in recipe"}
+                }
+            },
+        },
+    },
+)
+async def admin_add_recipe_ingredient(
+    recipe_id: UUID,
+    ingredient: schemas.IngredientInRecipe,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    if current_user.permissions is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized action",
+        )
+
+    recipe = (
+        db.query(models.Recipe)
+        .filter(models.Recipe.recipe_id == str(recipe_id))
+        .first()
+    )
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    db_ingredient = (
+        db.query(models.Ingredient)
+        .filter(models.Ingredient.ingredient_type == ingredient.ingredient_type)
+        .first()
+    )
+    if not db_ingredient:
+        db_ingredient = models.Ingredient(
+            ingredient_type=ingredient.ingredient_type,
+        )
+        db.add(db_ingredient)
+        db.commit()
+        db.refresh(db_ingredient)
+
+    existing_link = (
+        db.query(models.RecipeIngredient)
+        .filter(
+            models.RecipeIngredient.recipe_id == str(recipe_id),
+            models.RecipeIngredient.ingredient_id == db_ingredient.ingredient_id,
+        )
+        .first()
+    )
+    if existing_link:
+        raise HTTPException(status_code=409, detail="Ingredient already in recipe")
+
+    db_recipe_item = models.RecipeIngredient(
+        recipe_id=str(recipe_id),
+        ingredient_id=db_ingredient.ingredient_id,
+        quantity_required=ingredient.quantity_required,
+        unit=ingredient.unit,
+    )
+    db.add(db_recipe_item)
+    db.commit()
+    return {"detail": "Ingredient added to recipe"}
+
+
+# Admin remove ingredient from any recipe
+@router.delete(
+    "/recipes/admin/{recipe_id}/ingredients/{ingredient_type}",
+    description="Admin removes an ingredient from any recipe.",
+    responses={
+        200: {
+            "description": "Ingredient removed from recipe",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient removed from recipe"}
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized",
+            "content": {
+                "application/json": {"example": {"detail": "Unauthorized action"}}
+            },
+        },
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Recipe or ingredient not found"}
+                }
+            },
+        },
+    },
+)
+async def admin_remove_recipe_ingredient(
+    recipe_id: UUID,
+    ingredient_type: str,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    if current_user.permissions is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized action",
+        )
+
+    recipe = (
+        db.query(models.Recipe)
+        .filter(models.Recipe.recipe_id == str(recipe_id))
+        .first()
+    )
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    db_ingredient = (
+        db.query(models.Ingredient)
+        .filter(models.Ingredient.ingredient_type == ingredient_type)
+        .first()
+    )
+    if not db_ingredient:
+        raise HTTPException(status_code=404, detail="Ingredient not found")
+
+    recipe_ingredient = (
+        db.query(models.RecipeIngredient)
+        .filter(
+            models.RecipeIngredient.recipe_id == str(recipe_id),
+            models.RecipeIngredient.ingredient_id == db_ingredient.ingredient_id,
+        )
+        .first()
+    )
+    if not recipe_ingredient:
+        raise HTTPException(status_code=404, detail="Ingredient not found in recipe")
+
+    db.delete(recipe_ingredient)
+    db.commit()
+    return {"detail": "Ingredient removed from recipe"}
+
+
 # User update a recipe they created
-# TODO: Need to update ingredients some how...
 @router.put(
     "/recipes/{recipe_id}",
     description="Updates specific recipe user owns. User cannot update a recipe they have not created.",
@@ -274,6 +435,154 @@ async def user_update_recipe(
     return {f"Recipe successfully updated."}
 
 
+# Add ingredient to a recipe the user owns
+@router.post(
+    "/recipes/{recipe_id}/ingredients",
+    description="Adds an ingredient to a recipe the current user owns.",
+    responses={
+        200: {
+            "description": "Ingredient added to recipe",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient added to recipe"}
+                }
+            },
+        },
+        404: {
+            "description": "Recipe not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+        409: {
+            "description": "Ingredient already in recipe",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient already in recipe"}
+                }
+            },
+        },
+    },
+)
+async def add_recipe_ingredient(
+    recipe_id: UUID,
+    ingredient: schemas.IngredientInRecipe,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    recipe = (
+        db.query(models.Recipe)
+        .filter(
+            models.Recipe.recipe_id == str(recipe_id),
+            models.Recipe.user_id == str(current_user.user_id),
+        )
+        .first()
+    )
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    # Find or create the ingredient
+    db_ingredient = (
+        db.query(models.Ingredient)
+        .filter(models.Ingredient.ingredient_type == ingredient.ingredient_type)
+        .first()
+    )
+    if not db_ingredient:
+        db_ingredient = models.Ingredient(
+            ingredient_type=ingredient.ingredient_type,
+            user_id=current_user.user_id,
+        )
+        db.add(db_ingredient)
+        db.commit()
+        db.refresh(db_ingredient)
+
+    # Check if this ingredient is already linked to the recipe
+    existing_link = (
+        db.query(models.RecipeIngredient)
+        .filter(
+            models.RecipeIngredient.recipe_id == str(recipe_id),
+            models.RecipeIngredient.ingredient_id == db_ingredient.ingredient_id,
+        )
+        .first()
+    )
+    if existing_link:
+        raise HTTPException(status_code=409, detail="Ingredient already in recipe")
+
+    db_recipe_item = models.RecipeIngredient(
+        recipe_id=str(recipe_id),
+        ingredient_id=db_ingredient.ingredient_id,
+        quantity_required=ingredient.quantity_required,
+        unit=ingredient.unit,
+    )
+    db.add(db_recipe_item)
+    db.commit()
+    return {"detail": "Ingredient added to recipe"}
+
+
+# Remove ingredient from a recipe the user owns
+@router.delete(
+    "/recipes/{recipe_id}/ingredients/{ingredient_type}",
+    description="Removes an ingredient from a recipe the current user owns.",
+    responses={
+        200: {
+            "description": "Ingredient removed from recipe",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Ingredient removed from recipe"}
+                }
+            },
+        },
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Recipe or ingredient not found"}
+                }
+            },
+        },
+    },
+)
+async def remove_recipe_ingredient(
+    recipe_id: UUID,
+    ingredient_type: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    recipe = (
+        db.query(models.Recipe)
+        .filter(
+            models.Recipe.recipe_id == str(recipe_id),
+            models.Recipe.user_id == str(current_user.user_id),
+        )
+        .first()
+    )
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    db_ingredient = (
+        db.query(models.Ingredient)
+        .filter(models.Ingredient.ingredient_type == ingredient_type)
+        .first()
+    )
+    if not db_ingredient:
+        raise HTTPException(status_code=404, detail="Ingredient not found")
+
+    recipe_ingredient = (
+        db.query(models.RecipeIngredient)
+        .filter(
+            models.RecipeIngredient.recipe_id == str(recipe_id),
+            models.RecipeIngredient.ingredient_id == db_ingredient.ingredient_id,
+        )
+        .first()
+    )
+    if not recipe_ingredient:
+        raise HTTPException(status_code=404, detail="Ingredient not found in recipe")
+
+    db.delete(recipe_ingredient)
+    db.commit()
+    return {"detail": "Ingredient removed from recipe"}
+
+
 # Admin Deletes speicific recipe
 @router.delete(
     "/recipes/admin/{recipe_id}",
@@ -325,6 +634,7 @@ async def admin_delete_recipe(
     db.commit()
 
     return {"message": "Recipe successfully deleted"}
+
 
 # User deletes a recipe they own
 @router.delete(
