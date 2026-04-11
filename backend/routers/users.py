@@ -92,9 +92,18 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
     return db_standard_user
 
 
-# TODO: Update user profile
-# @router.put("/user/{user_uuid}")
-# async def update_user():
+# Update user profile
+@router.put(
+    "/",
+    description="Allows user to update their name, email, and experience level",
+    responses={},
+)
+async def update_user(
+    update_user = schemas.UpdateStandardUser,
+    db: Session = Depends(get_db),
+    current_user: models.AdminUser = Depends(get_current_user),
+):
+    current_user_id = current_user.user_id
 
 
 # Delete a user (admin only)
