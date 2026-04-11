@@ -13,20 +13,23 @@ models.Base.metadata.create_all(bind=engine)
 
 router = APIRouter(tags=["Home Inventory"])
 
+
 def get_user_inventory_items(db, inventory_id):
     results = (
         db.query(
             models.HomeInventoryIngredient.current_quantity,
-            models.Ingredient.ingredient_type
+            models.Ingredient.ingredient_type,
         )
-        .join(models.Ingredient, models.HomeInventoryIngredient.ingredient_id == models.Ingredient.ingredient_id)
+        .join(
+            models.Ingredient,
+            models.HomeInventoryIngredient.ingredient_id
+            == models.Ingredient.ingredient_id,
+        )
         .filter(models.HomeInventoryIngredient.inventory_id == inventory_id)
         .all()
     )
-    return [
-        {"current_quantity": r[0], "ingredient_type": r[1]}
-        for r in results
-    ]
+    return [{"current_quantity": r[0], "ingredient_type": r[1]} for r in results]
+
 
 # Create a new item in current user's home inventory
 @router.post(
@@ -125,9 +128,11 @@ async def get_home_inventory_item(
     current_user: models.User = Depends(get_current_user),
 ):
     current_user_id = current_user.user_id
-    home_inventory = db.query(models.HomeInventory).filter(
-        models.HomeInventory.user_id == current_user_id
-    ).first()
+    home_inventory = (
+        db.query(models.HomeInventory)
+        .filter(models.HomeInventory.user_id == current_user_id)
+        .first()
+    )
 
     return get_user_inventory_items(db, home_inventory.inventory_id)
 
@@ -261,5 +266,109 @@ async def userDeleteInventoryItem(
     return {"Detail": "Home inventory Item deleted successfully"}
 
 
-# TODO: We would also need a delete item from inventory when a recipe is used
-# - If inventory quantity is negative, add that item to grocery list and notify user recipe can't be cooked
+# Use a recipe: subtract ingredient quantities from inventory
+@router.post(
+    "/home_inventory/use_recipe/{recipe_id}",
+    description="Uses a recipe. Subtracts required ingredient quantities from the user's home inventory. "
+    "If any ingredient is missing or insufficient, no changes are made and a warning is returned.",
+    responses={
+        200: {
+            "description": "Recipe used successfully",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe used successfully"}}
+            },
+        },
+        400: {
+            "description": "Insufficient ingredients",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "You are missing ingredients for this recipe",
+                        "missing_ingredients": ["flour", "sugar"],
+                    }
+                }
+            },
+        },
+        404: {
+            "description": "Not found",
+            "content": {
+                "application/json": {"example": {"detail": "Recipe not found"}}
+            },
+        },
+    },
+)
+async def use_recipe(
+    recipe_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    current_user_id = current_user.user_id
+
+    recipe = (
+        db.query(models.Recipe)
+        .filter(models.Recipe.recipe_id == str(recipe_id))
+        .first()
+    )
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    home_inventory = (
+        db.query(models.HomeInventory)
+        .filter(models.HomeInventory.user_id == str(current_user_id))
+        .first()
+    )
+    if not home_inventory:
+        raise HTTPException(status_code=404, detail="Home inventory not found")
+
+    recipe_ingredients = (
+        db.query(models.RecipeIngredient)
+        .filter(models.RecipeIngredient.recipe_id == str(recipe_id))
+        .all()
+    )
+
+    # First pass: check if all ingredients are sufficient
+    missing_ingredients = []
+    for ri in recipe_ingredients:
+        inv_item = (
+            db.query(models.HomeInventoryIngredient)
+            .filter(
+                models.HomeInventoryIngredient.inventory_id
+                == home_inventory.inventory_id,
+                models.HomeInventoryIngredient.ingredient_id == ri.ingredient_id,
+            )
+            .first()
+        )
+
+        if inv_item is None or inv_item.current_quantity < ri.quantity_required:
+            ingredient = (
+                db.query(models.Ingredient)
+                .filter(models.Ingredient.ingredient_id == ri.ingredient_id)
+                .first()
+            )
+            missing_ingredients.append(ingredient.ingredient_type)
+
+    if missing_ingredients:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "detail": "You are missing ingredients for this recipe",
+                "missing_ingredients": missing_ingredients,
+            },
+        )
+
+    # Second pass: subtract quantities (only reached if everything is sufficient)
+    for ri in recipe_ingredients:
+        inv_item = (
+            db.query(models.HomeInventoryIngredient)
+            .filter(
+                models.HomeInventoryIngredient.inventory_id
+                == home_inventory.inventory_id,
+                models.HomeInventoryIngredient.ingredient_id == ri.ingredient_id,
+            )
+            .first()
+        )
+        inv_item.current_quantity -= ri.quantity_required
+
+    db.commit()
+
+    return {"detail": "Recipe used successfully"}

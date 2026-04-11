@@ -1,8 +1,8 @@
 Endpoints still needed:
 
 User
-- Update user profile
-- ~~Delete user profile (admin only)~~
+~~- Update user profile~~
+~~- Delete user profile (admin only)~~
 
 Grocery List
 ~~- Create grocery list~~
@@ -42,6 +42,6 @@ Recipe ingredient
 ~~- Only populates when recipe is created~~
   ~~- Used for retrieving ingredients for a specific recipe~~
 ~~- Get all ingredients based for specific recipe~~
-- Would update based on user Updating recipe
-- Tuples would be removed/added as user updates recipe
+~~- Would update based on user Updating recipe~~
+~~- Tuples would be removed/added as user updates recipe~~
 
