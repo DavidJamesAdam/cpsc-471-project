@@ -40,7 +40,7 @@ async def read_users_me(current_user: models.User = Depends(get_current_user)):
 
 # Create user
 @router.post(
-    "/",
+    "/register/",
     response_model=schemas.StandardUser,
     description="Creates new user. Also creates new grocery list and home inventory unique to user",
     responses={

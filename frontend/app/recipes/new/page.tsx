@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import Nav from "../../components/Nav";
+import { useRouter } from "next/navigation";
+import { authCheck } from "../../../utils/authCheck";
 
 type Ingredient = { ingredient_id: number; name: string; quantity_required: number; unit: string; };
 
@@ -10,6 +11,7 @@ const DIFFICULTIES = ["Easy", "Medium", "Hard"];
 const CUISINES = ["Italian", "Asian", "Mexican", "American", "French", "Indian", "Mediterranean", "Baking", "Other"];
 
 export default function NewRecipePage() {
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
   const router = useRouter();
   const [form, setForm] = useState({
     name: "", cuisine_type: "", difficulty_level: "Easy",
@@ -19,6 +21,23 @@ export default function NewRecipePage() {
   const [newIng, setNewIng] = useState({ name: "", quantity_required: 1, unit: "g" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+    useEffect(() => {
+    (async () => {
+      try {
+        await authCheck();
+        setAuthorized(true);
+      } catch (e) {
+        // Not authenticated
+        console.log(e);
+        router.push("/");
+      }
+    })();
+  }, [router]);
+
+  if (!authorized) {
+    return null;
+  }
 
   const addIngredient = () => {
     if (!newIng.name.trim()) return;

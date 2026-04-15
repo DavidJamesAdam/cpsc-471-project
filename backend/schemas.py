@@ -43,11 +43,14 @@ class StandardUser(StandardUserBase):
 
     model_config = ConfigDict(from_attributes=True)
 
-
 class UpdateStandardUser(UserBase):
     name: Optional[str] = None
     email: Optional[EmailStr] = None
     experience_level: Optional[str] = None
+
+class UserData(BaseModel):
+    email: str
+    password: str
 
 
 # -----------------------------

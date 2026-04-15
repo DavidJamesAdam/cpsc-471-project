@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import BasicMenu from "./dropdownMenu";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: "⊞" },
@@ -49,12 +50,7 @@ export default function Nav() {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-        <div style={{
-          width: 34, height: 34, borderRadius: "50%",
-          background: "var(--accent-amber)", color: "#fff",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "0.8rem", fontWeight: 600, cursor: "pointer",
-        }}>U</div>
+        <div><BasicMenu/></div>
       </div>
     </nav>
   );
