@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import List
 from sqlalchemy.orm import Session
-from uuid import UUID
 
 from database import get_db
 from utils.get_current_user import get_current_user

@@ -3,7 +3,6 @@ from database import SessionLocal, engine
 import models
 from faker import Faker
 from models import Base
-import os
 import random
 from uuid import uuid4
 import auth
@@ -147,7 +146,7 @@ def seed_ingredients(db, standard_users):
     if exists:
       continue
 
-    ingredient = models.Ingredient(ingredient_id=ingredient_id, ingredient_type=ingredient_type, user_id=user_id)
+    ingredient = models.Ingredient(ingredient_id=ingredient_id, ingredient_type=ingredient_type.lower(), user_id=user_id)
     db.add(ingredient)
     ingredients.append(ingredient)
     db.flush()

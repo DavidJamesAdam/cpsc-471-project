@@ -1,13 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import engine, get_db
 from typing import List
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from uuid import UUID
 
 from utils.get_current_user import get_current_user
 
-import models, schemas, auth
+import models, schemas
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -35,7 +33,7 @@ async def create_ingredient(
 
     current_user_id = current_user.user_id
     new_db_ingredient = models.Ingredient(
-        ingredient_type=ingredient.ingredient_type, user_id=current_user_id
+        ingredient_type=ingredient.ingredient_type.lower(), user_id=current_user_id
     )
 
     db.add(new_db_ingredient)

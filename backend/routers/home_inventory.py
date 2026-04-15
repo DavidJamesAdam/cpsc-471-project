@@ -2,12 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from database import engine, get_db
 from typing import List
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from uuid import UUID
 
 from utils.get_current_user import get_current_user
 
-import models, schemas, auth
+import models, schemas
 
 models.Base.metadata.create_all(bind=engine)
 
