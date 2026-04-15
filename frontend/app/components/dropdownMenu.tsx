@@ -19,6 +19,11 @@ export default function BasicMenu() {
     setAnchorEl(null);
   };
 
+  async function navigateToProfile() {
+    handleClose();
+    router.push("/");
+  }
+
   async function handleLogOut(
     event: React.MouseEvent<HTMLLIElement, MouseEvent>,
   ): Promise<void> {
@@ -86,7 +91,7 @@ export default function BasicMenu() {
           },
         }}
       >
-        <MenuItem onClick={handleClose}>Profile</MenuItem>
+        <MenuItem onClick={navigateToProfile}>Profile</MenuItem>
         <MenuItem onClick={handleLogOut}>Logout</MenuItem>
       </Menu>
     </div>
