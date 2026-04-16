@@ -22,14 +22,29 @@ async def get_current_user(request: Request, db: Session = Depends(get_db)):
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
 
-    standard_user = db.query(models.StandardUser).filter(models.StandardUser.user_id == user.user_id).first()
-    if standard_user is None:
-        raise HTTPException(status_code=404, detail="Standard user not found")
+    standard_user = (
+        db.query(models.StandardUser)
+        .filter(models.StandardUser.user_id == user.user_id)
+        .first()
+    )
 
     admin_user = (
         db.query(models.AdminUser)
         .filter(models.AdminUser.user_id == user.user_id)
         .first()
     )
-    standard_user.permissions = admin_user.permissions if admin_user else None
-    return standard_user
+
+    if standard_user is None and admin_user is None:
+        raise HTTPException(status_code=404, detail="User profile not found")
+
+    if standard_user:
+        standard_user.permissions = admin_user.permissions if admin_user else None
+        return standard_user
+
+    # Admin-only user: build a response compatible with StandardUser schema
+    return {
+        "experience_level": None,
+        "home_inventory_id": None,
+        "permissions": admin_user.permissions,
+        "user": user,
+    }

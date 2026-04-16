@@ -134,7 +134,10 @@ def seed_grocery_lists(db, standard_users):
 def seed_home_inventory(db, standard_users, per_user=3):
     created = []
     for user in standard_users:
-        inventory_id = str(uuid4())
+        # Create one HomeInventory per user
+        home_inv = models.HomeInventory(user_id=user.user_id)
+        db.add(home_inv)
+        db.flush()
 
         # prefer ingredients owned by user, fall back to global ingredients
         user_ingredients = (
@@ -147,25 +150,13 @@ def seed_home_inventory(db, standard_users, per_user=3):
 
         choices = random.sample(user_ingredients, min(per_user, len(user_ingredients)))
         for ingredient in choices:
-            # avoid duplicates for (inventory_id, ingredient_id)
-            exists = (
-                db.query(models.HomeInventory)
-                .filter_by(
-                    inventory_id=inventory_id, ingredient_id=ingredient.ingredient_id
-                )
-                .first()
-            )
-            if exists:
-                continue
-
-            hi = models.HomeInventory(
-                inventory_id=inventory_id,
+            hi_ingredient = models.HomeInventoryIngredient(
+                inventory_id=home_inv.inventory_id,
                 ingredient_id=ingredient.ingredient_id,
-                user_id=user.user_id,
                 current_quantity=random.randint(1, 12),
             )
-            db.add(hi)
-            created.append(hi)
+            db.add(hi_ingredient)
+            created.append(hi_ingredient)
 
     db.commit()
     return created
@@ -178,7 +169,7 @@ def seed_ingredients(db, standard_users):
     for user in standard_users:
         ingredient_id = str(uuid4())
         ingredient_type = fake.random_element(
-            elements=("Flour", "Milk", "Butter", "Cheese", "Eggs", "Lettuce")
+            elements=("flour", "milk", "butter", "cheese", "eggs", "lettuce")
         )
         user_id = user.user_id
         exists = (
@@ -193,9 +184,10 @@ def seed_ingredients(db, standard_users):
 
         ingredient = models.Ingredient(
             ingredient_id=ingredient_id,
-            ingredient_type=ingredient_type.lower(),
+            ingredient_type=ingredient_type,
             user_id=user_id,
         )
+
         db.add(ingredient)
         ingredients.append(ingredient)
         db.flush()
@@ -228,11 +220,6 @@ def seed_recipe_ingredients(
 # Might not seed
 def seed_grocery_list_item(db, grocery_lists, recipe_ingredients):
     grocery_list_items = []
-
-
-# Might not seed
-def seed_pantry_transation(db, standard_user, ingredients):
-    pantry_transactions = []
 
 
 def reset_db():

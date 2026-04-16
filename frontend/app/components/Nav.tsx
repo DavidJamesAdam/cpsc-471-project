@@ -1,7 +1,9 @@
 "use client";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import BasicMenu from "./DropdownMenu";
+import { UserData } from "../types/Types";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: "⊞" },
@@ -13,6 +15,25 @@ const navItems = [
 
 export default function Nav() {
   const pathname = usePathname();
+  const [userInfo, setUserInfo] = useState<UserData | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("http://localhost:8000/users/me", {
+          credentials: "include",
+        });
+        const data: UserData = await res.json();
+        setUserInfo(data);
+      } catch (e) {
+        console.log(e);
+      }
+    })();
+  }, []);
+
+  const visibleNavItems = navItems.filter(
+    (item) => item.href !== "/admin" || userInfo?.permissions === "all"
+  );
   return (
     <nav
       style={{
@@ -45,8 +66,8 @@ export default function Nav() {
         Pantry
       </Link>
 
-      <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
-        {navItems.map((item) => {
+      <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap", opacity: userInfo ? 1 : 0, transition: "opacity 0.15s ease" }}>
+        {visibleNavItems.map((item) => {
           const active = pathname === item.href;
           return (
             <Link
@@ -70,8 +91,12 @@ export default function Nav() {
                 e.currentTarget.style.color = "#fff";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-                e.currentTarget.style.color = "var(--text-secondary)";
+                e.currentTarget.style.background = active
+                  ? "var(--accent-green)"
+                  : "transparent";
+                e.currentTarget.style.color = active
+                  ? "#fff"
+                  : "var(--text-secondary)";
               }}
             >
               <span style={{ fontSize: "0.75rem" }}>{item.icon}</span>

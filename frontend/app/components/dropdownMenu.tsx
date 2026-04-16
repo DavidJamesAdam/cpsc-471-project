@@ -35,6 +35,7 @@ export default function BasicMenu() {
       await fetchUserInfo();
     })();
   }, []);
+  
   async function navigateToProfile() {
     handleClose();
     router.push("/profile");

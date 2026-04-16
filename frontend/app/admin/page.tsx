@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Nav from "../components/Nav";
 import { authCheck } from "../../utils/authCheck";
+import { UserData } from "../types/Types";
 import {
   apiFetch,
   BackendIngredient,
@@ -68,6 +69,16 @@ export default function AdminPage() {
     (async () => {
       try {
         await authCheck();
+
+        const res = await fetch("http://localhost:8000/users/me", {
+          credentials: "include",
+        });
+        const userData: UserData = await res.json();
+        if (userData.permissions !== "all") {
+          router.push("/dashboard");
+          return;
+        }
+
         await loadAdminData();
         setLoaded(true);
       } catch (error) {
