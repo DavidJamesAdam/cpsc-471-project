@@ -24,7 +24,7 @@ export default function LoginPage() {
     try {
       const formData = new FormData();
       // formData.append("username", form.email.toLowerCase());
-      formData.append("username", form.email);
+      formData.append("username", form.email.toLowerCase());
       formData.append("password", form.password);
 
       const local_host = process.env.NEXT_PUBLIC_LOCAL_HOST;

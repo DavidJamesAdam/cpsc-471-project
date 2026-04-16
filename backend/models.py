@@ -13,10 +13,10 @@ class User(Base):
     password = Column(String, nullable=False)
 
     # relationships
-    recipes = relationship("Recipe", back_populates="user",)
+    creates = relationship("Recipe", back_populates="created_by",)
     standard_user = relationship("StandardUser", back_populates="user", uselist=False, cascade="all, delete")
     admin_user = relationship("AdminUser", back_populates="user", uselist=False, cascade="all, delete")
-    ingredients = relationship("Ingredient", back_populates="user",)
+    adds = relationship("Ingredient", back_populates="added_by",)
     grocery_list = relationship("GroceryList", back_populates="user", uselist=False, cascade="all, delete")
     owns = relationship("HomeInventory", back_populates="owned_by", cascade="all, delete")
 
@@ -101,9 +101,9 @@ class Recipe(Base):
     grocery_list_id = Column(String(36), ForeignKey("grocery_lists.list_id"))
 
     # relationships
-    user = relationship("User", back_populates="recipes")
+    created_by = relationship("User", back_populates="creates")
     grocery_list = relationship("GroceryList", back_populates="recipes")
-    recipe_ingredients = relationship("RecipeIngredient", back_populates="recipe", cascade="all, delete")
+    uses = relationship("RecipeIngredient", back_populates="used_by", cascade="all, delete")
 
 
 class Ingredient(Base):
@@ -115,7 +115,7 @@ class Ingredient(Base):
     user_id = Column(String(36), ForeignKey("users.user_id", ondelete="SET NULL"), nullable=True)
 
     # relationships
-    user = relationship("User", back_populates="ingredients", cascade="all, delete")
+    added_by = relationship("User", back_populates="adds", cascade="all, delete")
     recipe_ingredients = relationship("RecipeIngredient", back_populates="ingredient", cascade="all, delete")
     grocery_list_items = relationship("GroceryListItem", back_populates="ingredient", cascade="all, delete")
     home_inventory_ingredient = relationship("HomeInventoryIngredient", back_populates="ingredient", cascade="all, delete")
@@ -131,4 +131,4 @@ class RecipeIngredient(Base):
 
     # relationships
     ingredient = relationship("Ingredient", back_populates="recipe_ingredients")
-    recipe = relationship("Recipe", back_populates="recipe_ingredients")
+    used_by = relationship("Recipe", back_populates="uses")

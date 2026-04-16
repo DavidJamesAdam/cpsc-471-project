@@ -13,11 +13,15 @@ export default function DashboardPage() {
   const router = useRouter();
 
   const fetchUserInfo = async () => {
-    const res = await fetch("http://localhost:8000/users/me", {
-      credentials: "include",
-    });
-    const data: UserData = await res.json();
-    setUserInfo(data);
+    try{
+      const res = await fetch("http://localhost:8000/users/me", {
+        credentials: "include",
+      });
+      const data: UserData = await res.json();
+      setUserInfo(data);
+    } catch (e) {
+      console.log("Error: ", e);
+    }
   };
 
   useEffect(() => {
