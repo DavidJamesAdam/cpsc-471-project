@@ -32,7 +32,7 @@ async def get_user(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
 
 # Get currently logged in user
 @router.get(
-    "/me", response_model=schemas.User, description="Gets currently logged in user"
+    "/me", response_model=schemas.StandardUser, description="Gets currently logged in user"
 )
 async def read_users_me(current_user: models.User = Depends(get_current_user)):
     return current_user
@@ -61,7 +61,7 @@ async def create_user(user: schemas.StandardUserCreate, db: Session = Depends(ge
 
     hashed_password = auth.get_password_hash(user.user.password)
     new_user = models.User(
-        name=user.user.name, email=user.user.email, password=hashed_password
+        name=user.user.name, email=user.user.email.lower(), password=hashed_password
     )
     db.add(new_user)
     db.commit()

@@ -723,7 +723,6 @@ async def get_recipe_ingredients(
         .limit(limit)
         .all()
     )
-    print(recipe_ingredients)
 
     # Build the response list
     result = [

@@ -8,7 +8,6 @@ router = APIRouter()
 @router.get("/auth/check")
 def check_auth(request: Request, db: Session = Depends(get_db)):
     token = request.cookies.get("token")
-    print(token)
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
 

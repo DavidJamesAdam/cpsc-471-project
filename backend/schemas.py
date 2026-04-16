@@ -40,6 +40,7 @@ class StandardUserCreate(StandardUserBase):
 
 class StandardUser(StandardUserBase):
     user: User
+    permissions: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

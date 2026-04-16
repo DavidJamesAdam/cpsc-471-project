@@ -23,6 +23,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const formData = new FormData();
+      // formData.append("username", form.email.toLowerCase());
       formData.append("username", form.email);
       formData.append("password", form.password);
 

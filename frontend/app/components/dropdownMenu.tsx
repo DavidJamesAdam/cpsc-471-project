@@ -4,8 +4,10 @@ import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import toast from "react-hot-toast";
+import { UserData } from "../types/Types";
 
 export default function BasicMenu() {
+  const [userInfo, setUserInfo] = React.useState<UserData | null>(null);
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
 
   const open = Boolean(anchorEl);
@@ -19,14 +21,25 @@ export default function BasicMenu() {
     setAnchorEl(null);
   };
 
+  const fetchUserInfo = async () => {
+    const res = await fetch("http://localhost:8000/users/me", {
+      credentials: "include",
+    });
+    const data: UserData = await res.json();
+    setUserInfo(data);
+  };
+
+  React.useEffect(() => {
+    (async () => {
+      await fetchUserInfo();
+    })();
+  }, []);
   async function navigateToProfile() {
     handleClose();
-    router.push("/");
+    router.push("/profile");
   }
 
-  async function handleLogOut(
-    event: React.MouseEvent<HTMLLIElement, MouseEvent>,
-  ): Promise<void> {
+  async function handleLogOut(): Promise<void> {
     // close the menu
     handleClose();
     try {
@@ -66,7 +79,8 @@ export default function BasicMenu() {
         sx={{
           width: 34,
           height: 34,
-          borderRadius: "50%",
+          minWidth: 0,
+          borderRadius: "100%",
           background: "var(--accent-amber)",
           color: "#fff",
           display: "flex",
@@ -76,8 +90,14 @@ export default function BasicMenu() {
           fontWeight: 600,
           cursor: "pointer",
         }}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.background = "var(--accent-amber-light)")
+        }
+        onMouseLeave={(e) =>
+          (e.currentTarget.style.background = "var(--accent-amber)")
+        }
       >
-        U
+        {userInfo?.user.name[0]}
       </Button>
       <Menu
         id="basic-menu"

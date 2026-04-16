@@ -16,7 +16,6 @@ class User(Base):
     recipes = relationship("Recipe", back_populates="user",)
     standard_user = relationship("StandardUser", back_populates="user", uselist=False, cascade="all, delete")
     admin_user = relationship("AdminUser", back_populates="user", uselist=False, cascade="all, delete")
-    pantry_transactions = relationship("PantryTransaction", back_populates="user", cascade="all, delete")
     ingredients = relationship("Ingredient", back_populates="user",)
     grocery_list = relationship("GroceryList", back_populates="user", uselist=False, cascade="all, delete")
     owns = relationship("HomeInventory", back_populates="owned_by", cascade="all, delete")
@@ -119,7 +118,6 @@ class Ingredient(Base):
     user = relationship("User", back_populates="ingredients", cascade="all, delete")
     recipe_ingredients = relationship("RecipeIngredient", back_populates="ingredient", cascade="all, delete")
     grocery_list_items = relationship("GroceryListItem", back_populates="ingredient", cascade="all, delete")
-    pantry_transactions = relationship("PantryTransaction", back_populates="ingredient", cascade="all, delete")
     home_inventory_ingredient = relationship("HomeInventoryIngredient", back_populates="ingredient", cascade="all, delete")
 
 class RecipeIngredient(Base):
@@ -134,16 +132,3 @@ class RecipeIngredient(Base):
     # relationships
     ingredient = relationship("Ingredient", back_populates="recipe_ingredients")
     recipe = relationship("Recipe", back_populates="recipe_ingredients")
-
-
-class PantryTransaction(Base):
-    __tablename__ = "pantry_transactions"
-
-    transaction_id = Column(String(36), primary_key=True, index=True, default=lambda: str(uuid4()))
-    transaction_date = Column(DateTime)
-    user_id = Column(String(36), ForeignKey("users.user_id"))
-    ingredient_id = Column(String(36), ForeignKey("ingredients.ingredient_id"))
-
-    # relationships
-    user = relationship("User", back_populates="pantry_transactions")
-    ingredient = relationship("Ingredient", back_populates="pantry_transactions")
