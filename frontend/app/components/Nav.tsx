@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import BasicMenu from "./DropdownMenu";
+import BasicMenu from "./dropdownMenu";
 import { UserData } from "../types/Types";
 
 const navItems = [
