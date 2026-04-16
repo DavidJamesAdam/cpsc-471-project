@@ -234,7 +234,7 @@ export default function AdminPage() {
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)" }}>
       <Nav />
       <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "80px 2rem 3rem" }}>
-        <div style={{ marginBottom: "2rem" }}>
+        <div className="animate-fade-up" style={{ marginBottom: "2rem" }}>
           <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginBottom: "0.25rem" }}>
             Management
           </p>
@@ -247,7 +247,7 @@ export default function AdminPage() {
         {message && <p style={errorStyle}>{message}</p>}
         {success && <p style={successStyle}>{success}</p>}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem" }}>
+        <div className="animate-fade-up delay-1" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem" }}>
           <section style={cardStyle}>
             <div style={sectionHeaderStyle}>
               <h2 style={sectionTitle}>Users</h2>
@@ -300,7 +300,7 @@ export default function AdminPage() {
           </section>
         </div>
 
-        <section style={{ ...cardStyle, marginTop: "1.5rem" }}>
+        <section className="animate-fade-up delay-2" style={{ ...cardStyle, marginTop: "1.5rem" }}>
           <div style={sectionHeaderStyle}>
             <h2 style={sectionTitle}>Recipes</h2>
             <span style={countStyle}>{recipes.length}</span>

@@ -4,11 +4,11 @@ import { usePathname } from "next/navigation";
 import BasicMenu from "./dropdownMenu";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: "D" },
-  { href: "/recipes", label: "Recipes", icon: "R" },
-  { href: "/inventory", label: "Inventory", icon: "I" },
-  { href: "/grocery", label: "Grocery", icon: "G" },
-  { href: "/admin", label: "Admin", icon: "A" },
+  { href: "/dashboard", label: "Dashboard", icon: "⊞" },
+  { href: "/recipes", label: "Recipes", icon: "✦" },
+  { href: "/inventory", label: "Inventory", icon: "⊟" },
+  { href: "/grocery", label: "Grocery", icon: "⊙" },
+  { href: "/admin", label: "Admin", icon: "⊛" },
 ];
 
 export default function Nav() {
