@@ -43,8 +43,7 @@ export default function RecipeDetailPage() {
   useEffect(() => {
     (async () => {
       try {
-        await authCheck();
-        await loadRecipe();
+        await Promise.all([authCheck(), loadRecipe()]);
       } catch (error) {
         console.log(error);
         if (error instanceof Error && error.message.includes("authenticated")) {
@@ -113,7 +112,7 @@ export default function RecipeDetailPage() {
         {success && <p style={successStyle}>{success}</p>}
         {recipe && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-            <section style={cardStyle}>
+            <section className="animate-fade-up" style={cardStyle}>
               <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginBottom: "0.25rem" }}>
                 {recipe.cuisine_type || "Other"} · {recipe.servings || 1} servings · {recipe.difficulty_level || "Easy"}
               </p>
@@ -144,7 +143,7 @@ export default function RecipeDetailPage() {
               </div>
             </section>
 
-            <section style={cardStyle}>
+            <section className="animate-fade-up delay-1" style={cardStyle}>
               <div style={sectionHeaderStyle}>
                 <h2 style={sectionTitle}>Missing From Inventory</h2>
                 <span style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>
@@ -169,7 +168,7 @@ export default function RecipeDetailPage() {
               )}
             </section>
 
-            <section style={cardStyle}>
+            <section className="animate-fade-up delay-2" style={cardStyle}>
               <h2 style={sectionTitle}>Ingredients</h2>
               {ingredients.length > 0 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
@@ -187,7 +186,7 @@ export default function RecipeDetailPage() {
               )}
             </section>
 
-            <section style={cardStyle}>
+            <section className="animate-fade-up delay-3" style={cardStyle}>
               <h2 style={sectionTitle}>Instructions</h2>
               <p style={{ color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
                 {recipe.instructions || "No instructions added yet."}

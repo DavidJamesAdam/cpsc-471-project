@@ -5,24 +5,13 @@ import Nav from "../components/Nav";
 import { authCheck } from "../../utils/authCheck";
 import { apiFetch, ensureIngredient, InventoryItem } from "../../utils/api";
 
-const TYPES = ["Produce", "Meat", "Dairy", "Dry Goods", "Condiment", "Spice", "Frozen", "Other"];
-const typeColor: Record<string, string> = {
-  Produce: "#4a6741",
-  Meat: "#b54a3a",
-  Dairy: "#c4832a",
-  "Dry Goods": "#6b6456",
-  Condiment: "#2a7a8a",
-  Spice: "#7a4a8a",
-  Frozen: "#4a6a9a",
-  Other: "#a89e8e",
-};
 
 export default function InventoryPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState("All");
+
   const [showAdd, setShowAdd] = useState(false);
   const [newItem, setNewItem] = useState({ ingredient_type: "", current_quantity: 1 });
   const [message, setMessage] = useState("");
@@ -54,11 +43,8 @@ export default function InventoryPage() {
     return null;
   }
 
-  const allTypes = ["All", ...Array.from(new Set([...TYPES, ...items.map((item) => item.ingredient_type)]))];
-  const filtered = items.filter(
-    (item) =>
-      (filterType === "All" || item.ingredient_type === filterType) &&
-      item.ingredient_type.toLowerCase().includes(search.toLowerCase()),
+  const filtered = items.filter((item) =>
+    item.ingredient_type.toLowerCase().includes(search.toLowerCase()),
   );
 
   const handleAdd = async () => {
@@ -141,27 +127,6 @@ export default function InventoryPage() {
 
         <div className="animate-fade-up delay-1" style={toolbarStyle}>
           <input placeholder="Search ingredients..." value={search} onChange={(event) => setSearch(event.target.value)} style={{ ...inputStyle, flex: "1 1 220px" }} />
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            {allTypes.map((type) => (
-              <button key={type} onClick={() => setFilterType(type)} style={{
-                ...filterButtonStyle,
-                borderColor: filterType === type ? typeColor[type] || "var(--accent-green)" : "var(--border)",
-                background: filterType === type ? (typeColor[type] || "var(--accent-green)") + "18" : "var(--bg-card)",
-                color: filterType === type ? typeColor[type] || "var(--accent-green)" : "var(--text-secondary)",
-              }}>{type}</button>
-            ))}
-          </div>
-        </div>
-
-        <div className="animate-fade-up delay-2" style={statsStyle}>
-          {Array.from(new Set(items.map((item) => item.ingredient_type))).map((type) => (
-            <div key={type} style={{ ...statCardStyle, borderTop: `3px solid ${typeColor[type] || "var(--accent-green)"}` }}>
-              <p style={{ fontSize: "1.5rem", fontWeight: 700, fontFamily: "'Playfair Display', serif" }}>
-                {items.filter((item) => item.ingredient_type === type).length}
-              </p>
-              <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>{type}</p>
-            </div>
-          ))}
         </div>
 
         <div className="animate-fade-up delay-3" style={tableStyle}>
@@ -239,27 +204,7 @@ const addPanelStyle: React.CSSProperties = {
   marginBottom: "1.5rem",
   boxShadow: "var(--shadow-md)",
 };
-const filterButtonStyle: React.CSSProperties = {
-  padding: "0.5rem 0.9rem",
-  borderRadius: "8px",
-  border: "1.5px solid",
-  fontSize: "0.82rem",
-  fontWeight: 500,
-  cursor: "pointer",
-  fontFamily: "'DM Sans', sans-serif",
-};
-const statsStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-  gap: "1rem",
-  marginBottom: "2rem",
-};
-const statCardStyle: React.CSSProperties = {
-  background: "var(--bg-card)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  padding: "1rem",
-};
+
 const tableStyle: React.CSSProperties = {
   background: "var(--bg-card)",
   border: "1px solid var(--border)",

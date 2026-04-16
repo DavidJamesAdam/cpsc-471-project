@@ -25,6 +25,7 @@ export default function GroceryPage() {
   const [newItem, setNewItem] = useState({ ingredient_name: "", qty_needed: 1 });
   const [showAdd, setShowAdd] = useState(false);
   const [message, setMessage] = useState("");
+  const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null);
 
   const loadGrocery = async () => {
     const [list, ingredients] = await Promise.all([
@@ -155,7 +156,16 @@ export default function GroceryPage() {
       });
       setNewItem({ ingredient_name: "", qty_needed: 1 });
       setShowAdd(false);
+      const oldIds = new Set(items.map((item) => item.id));
       await loadGrocery();
+      setItems((current) => {
+        const newItem = current.find((item) => !oldIds.has(item.id));
+        if (newItem) {
+          setNewlyAddedId(newItem.id);
+          setTimeout(() => setNewlyAddedId(null), 600);
+        }
+        return current;
+      });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not add item.");
     }
@@ -202,8 +212,8 @@ export default function GroceryPage() {
         )}
 
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          {unchecked.length > 0 && <GroceryGroup title="To Buy" items={unchecked} toggle={toggle} remove={remove} updateQuantity={updateQuantity} />}
-          {checked.length > 0 && <GroceryGroup title="Done" items={checked} toggle={toggle} remove={remove} updateQuantity={updateQuantity} muted />}
+          {unchecked.length > 0 && <GroceryGroup title="To Buy" items={unchecked} toggle={toggle} remove={remove} updateQuantity={updateQuantity} newlyAddedId={newlyAddedId} />}
+          {checked.length > 0 && <GroceryGroup title="Done" items={checked} toggle={toggle} remove={remove} updateQuantity={updateQuantity} muted newlyAddedId={newlyAddedId} />}
           {items.length === 0 && (
             <div style={{ textAlign: "center", padding: "4rem 2rem", color: "var(--text-muted)" }}>
               <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>○</div>
@@ -224,6 +234,7 @@ function GroceryGroup({
   remove,
   updateQuantity,
   muted = false,
+  newlyAddedId = null,
 }: {
   title: string;
   items: GroceryItem[];
@@ -231,13 +242,14 @@ function GroceryGroup({
   remove: (item: GroceryItem) => void;
   updateQuantity: (item: GroceryItem, delta: number) => void;
   muted?: boolean;
+  newlyAddedId?: string | null;
 }) {
   return (
     <div className="animate-fade-up">
       <p style={groupTitleStyle}>{title}</p>
       <div style={{ ...listStyle, opacity: muted ? 0.7 : 1 }}>
         {items.map((item, index) => (
-          <div key={item.id} style={{ ...itemRowStyle, borderBottom: index < items.length - 1 ? "1px solid var(--border)" : "none" }}>
+          <div key={item.id} className={item.id === newlyAddedId ? "animate-scale-in" : undefined} style={{ ...itemRowStyle, borderBottom: index < items.length - 1 ? "1px solid var(--border)" : "none" }}>
             <button onClick={() => toggle(item.id)} style={{
               ...checkboxStyle,
               borderColor: item.checked ? "var(--accent-green)" : "var(--border)",

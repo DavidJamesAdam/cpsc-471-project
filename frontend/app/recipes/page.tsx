@@ -82,8 +82,7 @@ export default function RecipesPage() {
   useEffect(() => {
     (async () => {
       try {
-        await authCheck();
-        await loadRecipes("mine");
+        await Promise.all([authCheck(), loadRecipes("mine")]);
         setAuthorized(true);
       } catch (error) {
         console.log(error);
@@ -162,7 +161,8 @@ export default function RecipesPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, name: string) => {
+    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
     try {
       await apiFetch(`recipes/${id}`, { method: "DELETE" });
       setRecipes((current) => current.filter((recipe) => recipe.id !== id));
@@ -253,7 +253,7 @@ export default function RecipesPage() {
                   <div style={{ display: "flex", gap: "0.5rem" }}>
                     <Link href={`/recipes/${recipe.id}`} style={secondaryActionStyle}>View</Link>
                     <Link href={`/recipes/${recipe.id}/edit`} style={primaryActionStyle}>Edit</Link>
-                    <button onClick={() => handleDelete(recipe.id)} style={dangerActionStyle}>×</button>
+                    <button onClick={() => handleDelete(recipe.id, recipe.name)} style={dangerActionStyle}>×</button>
                   </div>
                 </div>
               </div>
