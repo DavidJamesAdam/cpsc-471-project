@@ -5,6 +5,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import toast from "react-hot-toast";
 import { UserData } from "../types/Types";
+import { apiFetch } from "@/utils/api";
 
 export default function BasicMenu() {
   const [userInfo, setUserInfo] = React.useState<UserData | null>(null);
