@@ -1,7 +1,6 @@
 export async function authCheck() {
-  const local_host = process.env.NEXT_PUBLIC_LOCAL_HOST;
-
-  const res = await fetch(`${local_host}auth/check`, {
+  const apiBase = process.env.NEXT_PUBLIC_LOCAL_HOST || "http://localhost:8000/";
+  const res = await fetch(`${apiBase.replace(/\/?$/, "/")}auth/check`, {
     credentials: "include",
   });
   if (!res.ok) {

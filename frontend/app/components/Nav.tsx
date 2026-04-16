@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import BasicMenu from "./dropdownMenu";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: "⊞" },
-  { href: "/recipes",   label: "Recipes",   icon: "✦" },
-  { href: "/inventory", label: "Inventory", icon: "◫" },
-  { href: "/grocery",   label: "Grocery",   icon: "◎" },
+  { href: "/dashboard", label: "Dashboard", icon: "D" },
+  { href: "/recipes", label: "Recipes", icon: "R" },
+  { href: "/inventory", label: "Inventory", icon: "I" },
+  { href: "/grocery", label: "Grocery", icon: "G" },
+  { href: "/admin", label: "Admin", icon: "A" },
 ];
 
 export default function Nav() {
@@ -29,20 +30,20 @@ export default function Nav() {
         Pantry
       </Link>
 
-      <div style={{ display: "flex", gap: "0.25rem" }}>
-        {navItems.map(item => {
+      <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
+        {navItems.map((item) => {
           const active = pathname === item.href;
           return (
             <Link key={item.href} href={item.href} style={{
               display: "flex", alignItems: "center", gap: "0.4rem",
-              padding: "0.4rem 0.9rem", borderRadius: "8px",
+              padding: "0.4rem 0.75rem", borderRadius: "8px",
               fontSize: "0.875rem", fontWeight: 500,
               textDecoration: "none",
               background: active ? "var(--accent-green)" : "transparent",
               color: active ? "#fff" : "var(--text-secondary)",
               transition: "all 0.15s ease",
             }}>
-              <span style={{ fontSize: "0.75rem" }}>{item.icon}</span>
+              <span style={{ fontSize: "0.75rem", fontWeight: 700 }}>{item.icon}</span>
               {item.label}
             </Link>
           );
@@ -50,7 +51,7 @@ export default function Nav() {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-        <div><BasicMenu/></div>
+        <BasicMenu />
       </div>
     </nav>
   );

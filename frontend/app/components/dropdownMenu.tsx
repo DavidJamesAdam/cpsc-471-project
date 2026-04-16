@@ -4,6 +4,7 @@ import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import toast from "react-hot-toast";
+import { apiFetch } from "../../utils/api";
 
 export default function BasicMenu() {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -19,19 +20,15 @@ export default function BasicMenu() {
     setAnchorEl(null);
   };
 
-  async function handleLogOut(
-    event: React.MouseEvent<HTMLLIElement, MouseEvent>,
-  ): Promise<void> {
+  async function handleLogOut(): Promise<void> {
     // close the menu
     handleClose();
     try {
-      // log out logic
-      const resp = await fetch("http://localhost:8000/logout", {
+      const logout = apiFetch("logout/", {
         method: "POST",
-        credentials: "include",
       });
       toast.promise(
-        Promise.resolve(resp),
+        logout,
         {
           loading: "Logging out...",
           success: "Logout successful!",
@@ -41,8 +38,7 @@ export default function BasicMenu() {
           duration: 3000,
         },
       );
-
-      console.log("logged out");
+      await logout;
     } catch (error) {
       console.error("Error:", error);
     }

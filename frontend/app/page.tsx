@@ -26,24 +26,62 @@ export default function LoginPage() {
       formData.append("username", form.email);
       formData.append("password", form.password);
 
-      const local_host = process.env.NEXT_PUBLIC_LOCAL_HOST;
-      const endpoint = mode === "login" ? "login/" : "users/register/";
+      const apiBase = (process.env.NEXT_PUBLIC_LOCAL_HOST || "http://localhost:8000/").replace(
+        /\/?$/,
+        "/",
+      );
 
-      const res = await fetch(`${local_host}${endpoint}`, {
+      if (mode === "signup") {
+        const registerRes = await fetch(`${apiBase}users/register/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            user: {
+              name: form.name,
+              email: form.email,
+              password: form.password,
+            },
+            experience_level: null,
+          }),
+        });
+
+        if (!registerRes.ok) {
+          let message = "Could not create account.";
+          try {
+            const body = await registerRes.json();
+            if (body?.detail) {
+              message = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+            }
+          } catch {
+            // Keep generic message if the backend response is not JSON.
+          }
+          setError(message);
+          toast.error(message);
+          return;
+        }
+      }
+
+      const res = await fetch(`${apiBase}login/`, {
         method: "POST",
         body: formData,
         credentials: "include",
       });
 
       if (res.ok) {
-        toast.success("Successfully logged in!")
+        toast.success(mode === "signup" ? "Account created!" : "Successfully logged in!");
         router.push("/dashboard");
       } else {
-        toast.error("Invalid username or password.");
+        const message = "Invalid username or password.";
+        setError(message);
+        toast.error(message);
       }
 
     } catch (e) {
       console.log(e);
+      const message = "Cannot reach the backend. Make sure it is running on port 8000.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }

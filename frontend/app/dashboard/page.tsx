@@ -4,15 +4,23 @@ import Nav from "../components/Nav";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authCheck } from "../../utils/authCheck";
+import {
+  apiFetch,
+  BackendIngredient,
+  BackendRecipe,
+  GroceryListWithItems,
+  InventoryItem,
+  recipeTitle,
+} from "../../utils/api";
 
 type Recipe = {
-  id: number;
+  id: string;
   name: string;
   cuisine_type: string;
   difficulty_level: string;
   servings: number;
 };
-type InventoryItem = {
+type DashboardInventoryItem = {
   ingredient_name: string;
   current_quantity: number;
   unit: string;
@@ -23,40 +31,6 @@ type GroceryItem = {
   unit: string;
 };
 
-const MOCK_RECIPES: Recipe[] = [
-  {
-    id: 1,
-    name: "Spaghetti Bolognese",
-    cuisine_type: "Italian",
-    difficulty_level: "Medium",
-    servings: 4,
-  },
-  {
-    id: 2,
-    name: "Chicken Stir Fry",
-    cuisine_type: "Asian",
-    difficulty_level: "Easy",
-    servings: 2,
-  },
-  {
-    id: 3,
-    name: "Banana Bread",
-    cuisine_type: "Baking",
-    difficulty_level: "Easy",
-    servings: 8,
-  },
-];
-const MOCK_INVENTORY: InventoryItem[] = [
-  { ingredient_name: "Olive Oil", current_quantity: 500, unit: "ml" },
-  { ingredient_name: "Garlic", current_quantity: 6, unit: "cloves" },
-  { ingredient_name: "Onion", current_quantity: 3, unit: "whole" },
-];
-const MOCK_GROCERY: GroceryItem[] = [
-  { ingredient_name: "Ground Beef", qty_needed: 500, unit: "g" },
-  { ingredient_name: "Spaghetti", qty_needed: 400, unit: "g" },
-  { ingredient_name: "Tomato Paste", qty_needed: 2, unit: "cans" },
-];
-
 const diffColor: Record<string, string> = {
   Easy: "var(--accent-green)",
   Medium: "var(--accent-amber)",
@@ -66,19 +40,60 @@ const diffColor: Record<string, string> = {
 export default function DashboardPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
-  const [recipes] = useState<Recipe[]>(MOCK_RECIPES);
-  const [inventory] = useState<InventoryItem[]>(MOCK_INVENTORY);
-  const [grocery] = useState<GroceryItem[]>(MOCK_GROCERY);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [inventory, setInventory] = useState<DashboardInventoryItem[]>([]);
+  const [grocery, setGrocery] = useState<GroceryItem[]>([]);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     (async () => {
       try {
         await authCheck();
+        const [recipeRows, inventoryRows, groceryList, ingredientRows] =
+          await Promise.all([
+            apiFetch<BackendRecipe[]>("recipes/user"),
+            apiFetch<InventoryItem[]>("home_inventory/"),
+            apiFetch<GroceryListWithItems>("grocery-list/"),
+            apiFetch<BackendIngredient[]>("ingredients/"),
+          ]);
+
+        const ingredientById = new Map(
+          ingredientRows.map((item) => [item.ingredient_id, item.ingredient_type]),
+        );
+
+        setRecipes(
+          recipeRows.slice(0, 3).map((recipe) => ({
+            id: recipe.recipe_id,
+            name: recipeTitle(recipe),
+            cuisine_type: recipe.cuisine_type || "Other",
+            difficulty_level: recipe.difficulty_level || "Easy",
+            servings: recipe.servings || 1,
+          })),
+        );
+        setInventory(
+          inventoryRows.slice(0, 6).map((item) => ({
+            ingredient_name: item.ingredient_type,
+            current_quantity: item.current_quantity,
+            unit: "",
+          })),
+        );
+        setGrocery(
+          groceryList.grocery_list_items.slice(0, 5).map((item) => ({
+            ingredient_name:
+              ingredientById.get(item.ingredient_id) || "Unknown ingredient",
+            qty_needed: item.qty_needed || 0,
+            unit: "",
+          })),
+        );
         setAuthorized(true);
       } catch (e) {
-        // Not authenticated
         console.log(e);
-        router.push("/");
+        if (e instanceof Error && e.message.includes("authenticated")) {
+          router.push("/");
+        } else {
+          setLoadError("Could not load dashboard data.");
+          setAuthorized(true);
+        }
       }
     })();
   }, [router]);
@@ -112,6 +127,11 @@ export default function DashboardPage() {
           <h1 style={{ fontSize: "2.2rem", fontWeight: 700, lineHeight: 1.1 }}>
             What are we cooking?
           </h1>
+          {loadError && (
+            <p style={{ color: "var(--accent-red)", marginTop: "0.75rem" }}>
+              {loadError}
+            </p>
+          )}
         </div>
 
         {/* Stats row */}
