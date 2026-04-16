@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import List
 from sqlalchemy.orm import Session
 
@@ -8,6 +8,24 @@ from utils.get_missing_ingredients import get_missing_ingredients
 import models, schemas
 
 router = APIRouter(tags=["Grocery List"])
+
+
+# Check which recipes are makeable with current inventory
+@router.get(
+    "/grocery-list/makeable",
+    description="Returns a list of recipe IDs that the user can make with their current home inventory.",
+)
+async def get_makeable_recipes(
+    recipe_ids: List[str] = Query(...),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    makeable = []
+    for recipe_id in recipe_ids:
+        missing = get_missing_ingredients(db, current_user.user_id, recipe_id)
+        if len(missing) == 0:
+            makeable.append(recipe_id)
+    return makeable
 
 
 # Get current user's grocery list with all items
@@ -71,6 +89,18 @@ async def add_item_to_grocery_list(
     if ingredient is None:
         raise HTTPException(status_code=404, detail="Ingredient not found")
 
+    existing_item = (
+        db.query(models.GroceryListItem)
+        .filter(
+            models.GroceryListItem.list_id == grocery_list.list_id,
+            models.GroceryListItem.ingredient_id == str(ingredient.ingredient_id),
+        )
+        .first()
+    )
+
+    if existing_item:
+        raise HTTPException(status_code=400, detail="Item already in grocery list")
+
     new_item = models.GroceryListItem(
         list_id=grocery_list.list_id,
         qty_needed=item.qty_needed,
@@ -82,6 +112,7 @@ async def add_item_to_grocery_list(
     db.refresh(new_item)
 
     return new_item
+
 
 # Get missing recipe ingredients
 @router.get(
@@ -102,13 +133,19 @@ async def get_missing_recipe_ingredients(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    recipe = db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
-
+    recipe = (
+        db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
+    )
     if recipe is None:
-            raise HTTPException(status_code=404, detail="Recipe not found")
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    grocery_list = (
+        db.query(models.GroceryList)
+        .filter(models.GroceryList.user_id == current_user.user_id)
+        .first()
+    )
 
     missingIngredients = get_missing_ingredients(db, current_user.user_id, recipe_id)
-
 
     return missingIngredients
 
@@ -132,11 +169,17 @@ async def add_missing_recipe_ingr_to_list(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    recipe = db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
+    recipe = (
+        db.query(models.Recipe).filter(models.Recipe.recipe_id == recipe_id).first()
+    )
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
 
-    grocery_list = db.query(models.GroceryList).filter(models.GroceryList.user_id == current_user.user_id).first()
+    grocery_list = (
+        db.query(models.GroceryList)
+        .filter(models.GroceryList.user_id == current_user.user_id)
+        .first()
+    )
     if grocery_list is None:
         raise HTTPException(status_code=404, detail="Grocery list not found")
 
@@ -145,17 +188,21 @@ async def add_missing_recipe_ingr_to_list(
 
     for ingr in missing_ingredients:
         # Check if already in grocery list
-        exists = db.query(models.GroceryListItem).filter(
-            models.GroceryListItem.list_id == grocery_list.list_id,
-            models.GroceryListItem.ingredient_id == ingr["ingredient_id"]
-        ).first()
+        exists = (
+            db.query(models.GroceryListItem)
+            .filter(
+                models.GroceryListItem.list_id == grocery_list.list_id,
+                models.GroceryListItem.ingredient_id == ingr["ingredient_id"],
+            )
+            .first()
+        )
         if exists:
             continue  # Skip if already exists
 
         new_item = models.GroceryListItem(
             list_id=grocery_list.list_id,
             qty_needed=ingr["qty_missing"],
-            ingredient_id=ingr["ingredient_id"]
+            ingredient_id=ingr["ingredient_id"],
         )
         db.add(new_item)
         db.commit()

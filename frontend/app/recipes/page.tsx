@@ -70,13 +70,15 @@ export default function RecipesPage() {
     setRecipes(nextRecipes);
     setSelectedIds(new Set());
 
-    const missingPairs = await Promise.all(
-      nextRecipes.map(async (recipe) => {
-        const missing = await apiFetch<MissingIngredient[]>(`grocery-list/items/${recipe.id}`).catch(() => []);
-        return [recipe.id, missing.length === 0] as const;
-      }),
-    );
-    setMakeableIds(new Set(missingPairs.filter(([, canMake]) => canMake).map(([id]) => id)));
+    const ids = nextRecipes.map((r) => r.id);
+    if (ids.length > 0) {
+      const params = new URLSearchParams();
+      ids.forEach((id) => params.append("recipe_ids", id));
+      const makeable = await apiFetch<string[]>(`grocery-list/makeable?${params.toString()}`).catch(() => []);
+      setMakeableIds(new Set(makeable));
+    } else {
+      setMakeableIds(new Set());
+    }
   };
 
   useEffect(() => {
