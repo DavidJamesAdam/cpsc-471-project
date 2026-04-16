@@ -53,7 +53,6 @@ export default function RecipeDetailPage() {
         }
       }
     })();
-    // loadRecipe depends on params.id but is intentionally scoped to this effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, router]);
 

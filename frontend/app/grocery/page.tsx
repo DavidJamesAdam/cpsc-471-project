@@ -61,7 +61,6 @@ export default function GroceryPage() {
         }
       }
     })();
-    // checkedById intentionally stays local; reloading from the backend should not clear it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 

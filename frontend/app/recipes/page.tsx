@@ -94,7 +94,6 @@ export default function RecipesPage() {
         }
       }
     })();
-    // loadRecipes is intentionally called once after auth.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
