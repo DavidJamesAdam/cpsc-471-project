@@ -43,13 +43,11 @@ export default function BasicMenu() {
     // close the menu
     handleClose();
     try {
-      // log out logic
-      const resp = await fetch("http://localhost:8000/logout", {
+      const logout = apiFetch("logout/", {
         method: "POST",
-        credentials: "include",
       });
       toast.promise(
-        Promise.resolve(resp),
+        logout,
         {
           loading: "Logging out...",
           success: "Logout successful!",
@@ -59,8 +57,7 @@ export default function BasicMenu() {
           duration: 3000,
         },
       );
-
-      console.log("logged out");
+      await logout;
     } catch (error) {
       console.error("Error:", error);
     }

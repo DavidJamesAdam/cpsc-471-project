@@ -6,8 +6,9 @@ import BasicMenu from "./DropdownMenu";
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: "⊞" },
   { href: "/recipes", label: "Recipes", icon: "✦" },
-  { href: "/inventory", label: "Inventory", icon: "◫" },
-  { href: "/grocery", label: "Grocery", icon: "◎" },
+  { href: "/inventory", label: "Inventory", icon: "⊟" },
+  { href: "/grocery", label: "Grocery", icon: "⊙" },
+  { href: "/admin", label: "Admin", icon: "⊛" },
 ];
 
 export default function Nav() {
@@ -44,7 +45,7 @@ export default function Nav() {
         Pantry
       </Link>
 
-      <div style={{ display: "flex", gap: "0.25rem" }}>
+      <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
         {navItems.map((item) => {
           const active = pathname === item.href;
           return (

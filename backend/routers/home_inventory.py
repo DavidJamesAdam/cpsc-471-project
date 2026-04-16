@@ -91,6 +91,7 @@ async def create_home_inventory_item(
     db_home_inv_ingr = (
         db.query(models.HomeInventoryIngredient)
         .filter(
+            models.HomeInventoryIngredient.inventory_id == db_inventory.inventory_id,
             models.HomeInventoryIngredient.ingredient_id
             == str(ingredient.ingredient_id)
         )
