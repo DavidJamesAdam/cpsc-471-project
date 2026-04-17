@@ -279,25 +279,6 @@ class deleteHomeInventoryItem(BaseModel):
 
 
 # -----------------------------
-# Pantry Transaction Schemas
-# -----------------------------
-class PantryTransactionBase(BaseModel):
-    transaction_date: Optional[datetime] = None
-    user_id: Optional[UUID] = None
-    ingredient_id: Optional[UUID] = None
-
-
-class PantryTransactionCreate(PantryTransactionBase):
-    pass
-
-
-class PantryTransaction(PantryTransactionBase):
-    transaction_id: UUID
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-# -----------------------------
 # Home Inventory Contains Schemas
 # -----------------------------
 class HomeInventoryContainsBase(BaseModel):

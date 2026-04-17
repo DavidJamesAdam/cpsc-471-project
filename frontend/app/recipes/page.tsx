@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Nav from "../components/Nav";
 import { authCheck } from "../../utils/authCheck";
 import { apiFetch, BackendRecipe, recipeTitle } from "../../utils/api";
+import { ToggleButton } from "@mui/material";
 
 type Recipe = {
   id: string;
@@ -198,7 +199,14 @@ export default function RecipesPage() {
           />
           <button onClick={() => handleScopeChange("mine")} style={toggleButtonStyle(scope === "mine")}>My Recipes</button>
           <button onClick={() => handleScopeChange("all")} style={toggleButtonStyle(scope === "all")}>All Recipes</button>
-          <button onClick={() => setShowMakeableOnly((current) => !current)} style={toggleButtonStyle(showMakeableOnly)}>Can Make Now</button>
+          <ToggleButton
+            value="makeable"
+            selected={showMakeableOnly}
+            onClick={() => setShowMakeableOnly((current) => !current)}
+            style={makeableToggleStyle(showMakeableOnly)}
+          >
+            {showMakeableOnly ? "✓ " : "○ "}Can Make Now
+          </ToggleButton>
           <button onClick={addSelectedToGroceries} disabled={selectedIds.size === 0 || bulkBusy} style={bulkButtonStyle}>
             {bulkBusy ? "Adding..." : `Add Selected Missing (${selectedIds.size})`}
           </button>
@@ -323,6 +331,14 @@ const toggleButtonStyle = (active: boolean): React.CSSProperties => ({
   borderColor: active ? "var(--accent-green)" : "var(--border)",
   background: active ? "var(--accent-green)" : "var(--bg-card)",
   color: active ? "#fff" : "var(--text-secondary)",
+});
+const makeableToggleStyle = (active: boolean): React.CSSProperties => ({
+  ...filterButtonStyle,
+  borderColor: active ? "var(--accent-green)" : "var(--border)",
+  background: active ? "var(--accent-green)" : "var(--bg-card)",
+  color: active ? "#fff" : "var(--text-muted)",
+  borderStyle: "dashed",
+  ...(active && { borderStyle: "solid" }),
 });
 const bulkButtonStyle: React.CSSProperties = {
   ...filterButtonStyle,
