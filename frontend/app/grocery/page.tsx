@@ -21,8 +21,20 @@ export default function GroceryPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [items, setItems] = useState<GroceryItem[]>([]);
-  const [checkedById, setCheckedById] = useState<Record<string, boolean>>({});
-  const [newItem, setNewItem] = useState({ ingredient_name: "", qty_needed: 1 });
+  const [checkedById, setCheckedById] = useState<Record<string, boolean>>(
+    () => {
+      if (typeof window === "undefined") return {};
+      try {
+        return JSON.parse(localStorage.getItem("groceryChecked") || "{}");
+      } catch {
+        return {};
+      }
+    },
+  );
+  const [newItem, setNewItem] = useState({
+    ingredient_name: "",
+    qty_needed: 1,
+  });
   const [showAdd, setShowAdd] = useState(false);
   const [message, setMessage] = useState("");
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null);
@@ -33,12 +45,16 @@ export default function GroceryPage() {
       apiFetch<BackendIngredient[]>("ingredients/"),
     ]);
     const ingredientById = new Map(
-      ingredients.map((ingredient) => [ingredient.ingredient_id, ingredient.ingredient_type]),
+      ingredients.map((ingredient) => [
+        ingredient.ingredient_id,
+        ingredient.ingredient_type,
+      ]),
     );
     setItems(
       list.grocery_list_items.map((item) => ({
         id: item.grocery_item_id,
-        ingredient_name: ingredientById.get(item.ingredient_id) || "Unknown ingredient",
+        ingredient_name:
+          ingredientById.get(item.ingredient_id) || "Unknown ingredient",
         qty_needed: item.qty_needed || 0,
         checked: Boolean(checkedById[item.grocery_item_id]),
       })),
@@ -66,8 +82,15 @@ export default function GroceryPage() {
 
   useEffect(() => {
     setItems((current) =>
-      current.map((item) => ({ ...item, checked: Boolean(checkedById[item.id]) })),
+      current.map((item) => ({
+        ...item,
+        checked: Boolean(checkedById[item.id]),
+      })),
     );
+  }, [checkedById]);
+
+  useEffect(() => {
+    localStorage.setItem("groceryChecked", JSON.stringify(checkedById));
   }, [checkedById]);
 
   const unchecked = items.filter((item) => !item.checked);
@@ -92,9 +115,13 @@ export default function GroceryPage() {
         method: "DELETE",
         json: { ingredient_type: item.ingredient_name },
       });
-      setItems((current) => current.filter((currentItem) => currentItem.id !== item.id));
+      setItems((current) =>
+        current.filter((currentItem) => currentItem.id !== item.id),
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not remove item.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not remove item.",
+      );
     }
   };
 
@@ -117,13 +144,32 @@ export default function GroceryPage() {
         },
       });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not update item.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not update item.",
+      );
       await loadGrocery();
     }
   };
 
   const clearChecked = async () => {
     const checkedItems = items.filter((item) => item.checked);
+
+    // 1) Add each checked item to home inventory
+    await Promise.all(
+      checkedItems.map((item) =>
+        apiFetch("home_inventory/", {
+          method: "POST",
+          json: {
+            ingredient_type: item.ingredient_name,
+            current_quantity: item.qty_needed,
+          },
+        }).catch(() => {
+          // 409 = already in inventory, safe to ignore
+        }),
+      ),
+    );
+
+    // 2) Then remove them from grocery list (existing logic)
     await Promise.all(checkedItems.map(remove));
     setCheckedById({});
   };
@@ -137,7 +183,11 @@ export default function GroceryPage() {
       setItems([]);
       setCheckedById({});
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not clear grocery list.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not clear grocery list.",
+      );
     }
   };
 
@@ -166,58 +216,174 @@ export default function GroceryPage() {
         return current;
       });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not add item.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not add item.",
+      );
     }
   };
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)" }}>
       <Nav />
-      <main style={{ maxWidth: "800px", margin: "0 auto", padding: "80px 2rem 3rem" }}>
+      <main
+        style={{
+          maxWidth: "800px",
+          margin: "0 auto",
+          padding: "80px 2rem 3rem",
+        }}
+      >
         <div className="animate-fade-up" style={headerStyle}>
           <div>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginBottom: "0.25rem" }}>
-              {unchecked.length} item{unchecked.length !== 1 ? "s" : ""} remaining
+            <p
+              style={{
+                color: "var(--text-muted)",
+                fontSize: "0.875rem",
+                marginBottom: "0.25rem",
+              }}
+            >
+              {unchecked.length} item{unchecked.length !== 1 ? "s" : ""}{" "}
+              remaining
             </p>
-            <h1 style={{ fontSize: "2.2rem", fontWeight: 700 }}>Grocery List</h1>
-            {message && <p style={{ color: "var(--accent-red)", marginTop: "0.5rem" }}>{message}</p>}
+            <h1 style={{ fontSize: "2.2rem", fontWeight: 700 }}>
+              Grocery List
+            </h1>
+            {message && (
+              <p style={{ color: "var(--accent-red)", marginTop: "0.5rem" }}>
+                {message}
+              </p>
+            )}
           </div>
           <div style={{ display: "flex", gap: "0.5rem" }}>
-            {items.length > 0 && <button onClick={clearAll} style={btnSecondary}>Clear all</button>}
-            {checked.length > 0 && <button onClick={clearChecked} style={btnSecondary}>Clear done ({checked.length})</button>}
-            <button onClick={() => setShowAdd(!showAdd)} style={btnPrimary}>+ Add Item</button>
+            {items.length > 0 && (
+              <button onClick={clearAll} style={btnSecondary}>
+                Clear all
+              </button>
+            )}
+            {checked.length > 0 && (
+              <button onClick={clearChecked} style={btnSecondary}>
+                Clear done ({checked.length})
+              </button>
+            )}
+            <button onClick={() => setShowAdd(!showAdd)} style={btnPrimary}>
+              + Add Item
+            </button>
           </div>
         </div>
 
         {items.length > 0 && (
-          <div className="animate-fade-up delay-1" style={{ marginBottom: "2rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Progress</span>
-              <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--accent-green)" }}>{checked.length}/{items.length}</span>
+          <div
+            className="animate-fade-up delay-1"
+            style={{ marginBottom: "2rem" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                marginBottom: "0.4rem",
+              }}
+            >
+              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                Progress
+              </span>
+              <span
+                style={{
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                  color: "var(--accent-green)",
+                }}
+              >
+                {checked.length}/{items.length}
+              </span>
             </div>
-            <div style={progressTrackStyle}><div style={{ ...progressFillStyle, width: progressWidth }} /></div>
+            <div style={progressTrackStyle}>
+              <div style={{ ...progressFillStyle, width: progressWidth }} />
+            </div>
           </div>
         )}
 
         {showAdd && (
           <div className="animate-scale-in" style={addPanelStyle}>
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-              <input placeholder="Item name" value={newItem.ingredient_name} onChange={(event) => setNewItem((current) => ({ ...current, ingredient_name: event.target.value }))} onKeyDown={(event) => event.key === "Enter" && handleAdd()} style={{ ...inputStyle, flex: "2 1 160px" }} />
-              <input type="number" min={1} step={1} value={newItem.qty_needed} onChange={(event) => setNewItem((current) => ({ ...current, qty_needed: Number(event.target.value) }))} style={{ ...inputStyle, flex: "1 1 70px" }} />
-              <button onClick={handleAdd} style={btnPrimary}>Add</button>
-              <button onClick={() => setShowAdd(false)} style={btnSecondary}>×</button>
+              <input
+                placeholder="Item name"
+                value={newItem.ingredient_name}
+                onChange={(event) =>
+                  setNewItem((current) => ({
+                    ...current,
+                    ingredient_name: event.target.value,
+                  }))
+                }
+                onKeyDown={(event) => event.key === "Enter" && handleAdd()}
+                style={{ ...inputStyle, flex: "2 1 160px" }}
+              />
+              <input
+                type="number"
+                min={1}
+                step={1}
+                value={newItem.qty_needed}
+                onChange={(event) =>
+                  setNewItem((current) => ({
+                    ...current,
+                    qty_needed: Number(event.target.value),
+                  }))
+                }
+                style={{ ...inputStyle, flex: "1 1 70px" }}
+              />
+              <button onClick={handleAdd} style={btnPrimary}>
+                Add
+              </button>
+              <button onClick={() => setShowAdd(false)} style={btnSecondary}>
+                ×
+              </button>
             </div>
           </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          {unchecked.length > 0 && <GroceryGroup title="To Buy" items={unchecked} toggle={toggle} remove={remove} updateQuantity={updateQuantity} newlyAddedId={newlyAddedId} />}
-          {checked.length > 0 && <GroceryGroup title="Done" items={checked} toggle={toggle} remove={remove} updateQuantity={updateQuantity} muted newlyAddedId={newlyAddedId} />}
+        <div
+          style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
+        >
+          {unchecked.length > 0 && (
+            <GroceryGroup
+              title="To Buy"
+              items={unchecked}
+              toggle={toggle}
+              remove={remove}
+              updateQuantity={updateQuantity}
+              newlyAddedId={newlyAddedId}
+            />
+          )}
+          {checked.length > 0 && (
+            <GroceryGroup
+              title="Done"
+              items={checked}
+              toggle={toggle}
+              remove={remove}
+              updateQuantity={updateQuantity}
+              muted
+              newlyAddedId={newlyAddedId}
+            />
+          )}
           {items.length === 0 && (
-            <div style={{ textAlign: "center", padding: "4rem 2rem", color: "var(--text-muted)" }}>
+            <div
+              style={{
+                textAlign: "center",
+                padding: "4rem 2rem",
+                color: "var(--text-muted)",
+              }}
+            >
               <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>○</div>
-              <p style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", marginBottom: "0.5rem" }}>Your list is empty</p>
-              <p style={{ fontSize: "0.9rem" }}>Add recipes or items manually to get started</p>
+              <p
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontSize: "1.2rem",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                Your list is empty
+              </p>
+              <p style={{ fontSize: "0.9rem" }}>
+                Add recipes or items manually to get started
+              </p>
             </div>
           )}
         </div>
@@ -248,25 +414,71 @@ function GroceryGroup({
       <p style={groupTitleStyle}>{title}</p>
       <div style={{ ...listStyle, opacity: muted ? 0.7 : 1 }}>
         {items.map((item, index) => (
-          <div key={item.id} className={item.id === newlyAddedId ? "animate-scale-in" : undefined} style={{ ...itemRowStyle, borderBottom: index < items.length - 1 ? "1px solid var(--border)" : "none" }}>
-            <button onClick={() => toggle(item.id)} style={{
-              ...checkboxStyle,
-              borderColor: item.checked ? "var(--accent-green)" : "var(--border)",
-              background: item.checked ? "var(--accent-green)" : "transparent",
-            }}>{item.checked ? "✓" : ""}</button>
-            <p style={{
-              flex: 1,
-              fontWeight: item.checked ? 400 : 500,
-              color: item.checked ? "var(--text-muted)" : "var(--text-primary)",
-              textDecoration: item.checked ? "line-through" : "none",
-              fontSize: "0.95rem",
-            }}>{item.ingredient_name}</p>
+          <div
+            key={item.id}
+            className={
+              item.id === newlyAddedId ? "animate-scale-in" : undefined
+            }
+            style={{
+              ...itemRowStyle,
+              borderBottom:
+                index < items.length - 1 ? "1px solid var(--border)" : "none",
+            }}
+          >
+            <button
+              onClick={() => toggle(item.id)}
+              style={{
+                ...checkboxStyle,
+                borderColor: item.checked
+                  ? "var(--accent-green)"
+                  : "var(--border)",
+                background: item.checked
+                  ? "var(--accent-green)"
+                  : "transparent",
+              }}
+            >
+              {item.checked ? "✓" : ""}
+            </button>
+            <p
+              style={{
+                flex: 1,
+                fontWeight: item.checked ? 400 : 500,
+                color: item.checked
+                  ? "var(--text-muted)"
+                  : "var(--text-primary)",
+                textDecoration: item.checked ? "line-through" : "none",
+                fontSize: "0.95rem",
+              }}
+            >
+              {item.ingredient_name}
+            </p>
             <div style={quantityControlStyle}>
-              <button onClick={() => updateQuantity(item, -1)} style={quantityButtonStyle}>−</button>
-              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", minWidth: 24, textAlign: "center" }}>{item.qty_needed}</span>
-              <button onClick={() => updateQuantity(item, 1)} style={quantityButtonStyle}>+</button>
+              <button
+                onClick={() => updateQuantity(item, -1)}
+                style={quantityButtonStyle}
+              >
+                −
+              </button>
+              <span
+                style={{
+                  fontSize: "0.85rem",
+                  color: "var(--text-muted)",
+                  minWidth: 24,
+                  textAlign: "center",
+                }}
+              >
+                {item.qty_needed}
+              </span>
+              <button
+                onClick={() => updateQuantity(item, 1)}
+                style={quantityButtonStyle}
+              >
+                +
+              </button>
             </div>
-            <button onClick={() => remove(item)} style={deleteButtonStyle}>×</button>
+            <button onClick={() => remove(item)} style={deleteButtonStyle}>
+              ×
+            </button>
           </div>
         ))}
       </div>
@@ -319,7 +531,8 @@ const progressTrackStyle: React.CSSProperties = {
 const progressFillStyle: React.CSSProperties = {
   height: "100%",
   borderRadius: "4px",
-  background: "linear-gradient(90deg, var(--accent-green), var(--accent-green-light))",
+  background:
+    "linear-gradient(90deg, var(--accent-green), var(--accent-green-light))",
   transition: "width 0.4s ease",
 };
 const addPanelStyle: React.CSSProperties = {

@@ -2,11 +2,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import ExperienceDropdown from "./components/ExperienceDropdown";
+import { TypesOfExperience, ExperienceLevel } from "./types/Types";
 
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    lvl_of_experience: TypesOfExperience[0],
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,10 +34,9 @@ export default function LoginPage() {
       formData.append("username", form.email.toLowerCase());
       formData.append("password", form.password);
 
-      const apiBase = (process.env.NEXT_PUBLIC_LOCAL_HOST || "http://localhost:8000/").replace(
-        /\/?$/,
-        "/",
-      );
+      const apiBase = (
+        process.env.NEXT_PUBLIC_LOCAL_HOST || "http://localhost:8000/"
+      ).replace(/\/?$/, "/");
 
       if (mode === "signup") {
         const registerRes = await fetch(`${apiBase}users/register/`, {
@@ -43,7 +49,7 @@ export default function LoginPage() {
               email: form.email,
               password: form.password,
             },
-            experience_level: null,
+            experience_level: form.lvl_of_experience,
           }),
         });
 
@@ -52,7 +58,10 @@ export default function LoginPage() {
           try {
             const body = await registerRes.json();
             if (body?.detail) {
-              message = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+              message =
+                typeof body.detail === "string"
+                  ? body.detail
+                  : JSON.stringify(body.detail);
             }
           } catch {
             // Keep generic message if the backend response is not JSON.
@@ -70,17 +79,19 @@ export default function LoginPage() {
       });
 
       if (res.ok) {
-        toast.success(mode === "signup" ? "Account created!" : "Successfully logged in!");
+        toast.success(
+          mode === "signup" ? "Account created!" : "Successfully logged in!",
+        );
         router.push("/dashboard");
       } else {
         const message = "Invalid username or password.";
         setError(message);
         toast.error(message);
       }
-
     } catch (e) {
       console.log(e);
-      const message = "Cannot reach the backend. Make sure it is running on port 8000.";
+      const message =
+        "Cannot reach the backend. Make sure it is running on port 8000.";
       setError(message);
       toast.error(message);
     } finally {
@@ -338,6 +349,29 @@ export default function LoginPage() {
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
               />
             </div>
+            {mode === "signup" && (
+              <div>
+                <label
+                  style={{
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    color: "var(--text-secondary)",
+                    display: "block",
+                    marginBottom: "0.4rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  Level of Cooking Experience
+                </label>
+                <ExperienceDropdown
+                  value={form.lvl_of_experience as ExperienceLevel}
+                  onChange={(val) =>
+                    setForm((f) => ({ ...f, lvl_of_experience: val }))
+                  }
+                />
+              </div>
+            )}
 
             {error && (
               <div

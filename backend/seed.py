@@ -46,7 +46,9 @@ def seed_standard_users(db, users):
     standard_users = []
 
     for user in users[:9]:
-        experience_level = fake.random_int(min=1, max=5)
+        experience_level = fake.random_element(
+            elements=("beginner", "intermediate", "advanced", "expert", "chef")
+        )
         standard = models.StandardUser(
             user_id=user.user_id, experience_level=experience_level
         )
@@ -82,7 +84,9 @@ def seed_recipes(db, standard_users, grocery_lists):
         gl = gl_by_user.get(user.user_id)
         for _ in range(5):
             servings = fake.random_int(min=1, max=5)
-            difficulty_level = fake.random_int(min=1, max=5)
+            difficulty_level = fake.random_element(
+                elements=("beginner", "intermediate", "advanced", "expert", "chef")
+            )
             cuisine_type = fake.random_element(
                 elements=(
                     "Italian",

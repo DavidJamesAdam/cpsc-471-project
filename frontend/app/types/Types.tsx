@@ -8,3 +8,13 @@ export type UserData = {
     email: string;
   };
 };
+
+export const TypesOfExperience = [
+  "Beginner",
+  "Intermediate",
+  "Advanced",
+  "Expert",
+  "Chef",
+];
+
+export type ExperienceLevel = typeof TypesOfExperience[number];

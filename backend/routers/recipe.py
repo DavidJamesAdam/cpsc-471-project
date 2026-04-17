@@ -64,15 +64,16 @@ async def create_recipe(
 
     # 2. Link ingredients
     for ingredient_obj in recipe.ingredients:
+        ingredient_type_lower = ingredient_obj.ingredient_type.lower()
         db_ingredient = (
             db.query(models.Ingredient)
-            .filter(models.Ingredient.ingredient_type == ingredient_obj.ingredient_type)
+            .filter(models.Ingredient.ingredient_type == ingredient_type_lower)
             .first()
         )
         # If ingredient doesn't currently exist in db, create new ingredient
         if not db_ingredient:
             new_db_ingredient = models.Ingredient(
-                ingredient_type=ingredient_obj.ingredient_type,
+                ingredient_type=ingredient_type_lower,
                 user_id=current_user.user_id,
             )
             db.add(new_db_ingredient)

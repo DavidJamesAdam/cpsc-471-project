@@ -1,6 +1,8 @@
 import { Modal, Button, Box } from "@mui/material";
 import { useState } from "react";
 import toast from "react-hot-toast";
+import ExperienceDropdown from "../ExperienceDropdown";
+import { TypesOfExperience, ExperienceLevel } from "../../types/Types";
 
 const style = {
   position: "absolute",
@@ -26,7 +28,7 @@ export default function EditProfileModal({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("");
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | "">(""  );
 
   const handleOpen = () => setOpen(true);
   const handleClose = () => {
@@ -123,11 +125,6 @@ export default function EditProfileModal({
                 value: email,
                 onChange: (v: string) => setEmail(v),
               },
-              {
-                label: "Experience Level",
-                value: experienceLevel,
-                onChange: (v: string) => setExperienceLevel(v),
-              },
             ].map((item) => (
               <div
                 key={item.label}
@@ -158,7 +155,7 @@ export default function EditProfileModal({
                   style={{
                     fontWeight: 600,
                     color: "var(--text-primary)",
-                    background: "transparent",
+                    background: "white",
                     border: "1px solid var(--border)",
                     borderRadius: "6px",
                     padding: "0.4rem 0.6rem",
@@ -170,6 +167,33 @@ export default function EditProfileModal({
                 />
               </div>
             ))}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "0.85rem 1rem",
+                background: "var(--bg-secondary)",
+                borderRadius: "10px",
+              }}
+            >
+              <span
+                style={{
+                  color: "var(--text-muted)",
+                  fontSize: "0.85rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                }}
+              >
+                Experience Level
+              </span>
+              <div style={{ width: "60%" }}>
+                <ExperienceDropdown
+                  value={experienceLevel || TypesOfExperience[0]}
+                  onChange={(val) => setExperienceLevel(val)}
+                />
+              </div>
+            </div>
             <div style={{ display: "flex", justifyContent: "space-around" }}>
               <Button
                 style={{

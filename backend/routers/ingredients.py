@@ -25,7 +25,7 @@ async def create_ingredient(
 ):
     db_ingredient = (
         db.query(models.Ingredient)
-        .filter(models.Ingredient.ingredient_type == ingredient.ingredient_type)
+        .filter(models.Ingredient.ingredient_type == ingredient.ingredient_type.lower())
         .first()
     )
     if db_ingredient:

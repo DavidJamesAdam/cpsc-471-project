@@ -3,17 +3,35 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Nav from "../components/Nav";
 import { authCheck } from "../../utils/authCheck";
-import { apiFetch, ensureIngredient, InventoryItem } from "../../utils/api";
-
+import {
+  apiFetch,
+  ensureIngredient,
+  RecipeIngredient,
+  InventoryItem,
+  BackendIngredient,
+} from "../../utils/api";
 
 export default function InventoryPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [search, setSearch] = useState("");
+  const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
+  const [ingredientOptions, setIngredientOptions] = useState<
+    BackendIngredient[]
+  >([]);
+
+  const [newIng, setNewIng] = useState({
+    ingredient_type: "",
+    quantity_required: 1,
+    unit: "g",
+  });
 
   const [showAdd, setShowAdd] = useState(false);
-  const [newItem, setNewItem] = useState({ ingredient_type: "", current_quantity: 1 });
+  const [newItem, setNewItem] = useState({
+    ingredient_type: "",
+    current_quantity: 1,
+  });
   const [message, setMessage] = useState("");
 
   const loadInventory = async () => {
@@ -25,7 +43,11 @@ export default function InventoryPage() {
     (async () => {
       try {
         await authCheck();
-        await loadInventory();
+        const [, ingredientRows] = await Promise.all([
+          loadInventory(),
+          apiFetch<BackendIngredient[]>("ingredients/"),
+        ]);
+        setIngredientOptions(ingredientRows);
         setAuthorized(true);
       } catch (error) {
         console.log(error);
@@ -48,10 +70,10 @@ export default function InventoryPage() {
   );
 
   const handleAdd = async () => {
-    if (!newItem.ingredient_type.trim()) return;
+    if (!newIng.ingredient_type.trim()) return;
     setMessage("");
     try {
-      const ingredientType = await ensureIngredient(newItem.ingredient_type);
+      const ingredientType = await ensureIngredient(newIng.ingredient_type);
       await apiFetch("home_inventory/", {
         method: "POST",
         json: {
@@ -59,12 +81,24 @@ export default function InventoryPage() {
           current_quantity: newItem.current_quantity,
         },
       });
+      setNewIng({ ingredient_type: "", quantity_required: 1, unit: "g" });
       setNewItem({ ingredient_type: "", current_quantity: 1 });
       setShowAdd(false);
       await loadInventory();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not add ingredient.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not add ingredient.",
+      );
     }
+  };
+
+  const addIngredient = () => {
+    if (!newIng.ingredient_type.trim()) return;
+    setIngredients((current) => [
+      ...current,
+      { ...newIng, ingredient_type: newIng.ingredient_type.trim() },
+    ]);
+    setNewIng({ ingredient_type: "", quantity_required: 1, unit: "g" });
   };
 
   const handleDelete = async (ingredientType: string) => {
@@ -74,9 +108,13 @@ export default function InventoryPage() {
         method: "DELETE",
         json: { ingredient_type: ingredientType },
       });
-      setItems((current) => current.filter((item) => item.ingredient_type !== ingredientType));
+      setItems((current) =>
+        current.filter((item) => item.ingredient_type !== ingredientType),
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not remove ingredient.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not remove ingredient.",
+      );
     }
   };
 
@@ -92,10 +130,15 @@ export default function InventoryPage() {
     try {
       await apiFetch("home_inventory/", {
         method: "PUT",
-        json: { ingredient_type: item.ingredient_type, current_quantity: nextQuantity },
+        json: {
+          ingredient_type: item.ingredient_type,
+          current_quantity: nextQuantity,
+        },
       });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not update quantity.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not update quantity.",
+      );
       await loadInventory();
     }
   };
@@ -103,48 +146,155 @@ export default function InventoryPage() {
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)" }}>
       <Nav />
-      <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "80px 2rem 3rem" }}>
+      <main
+        style={{
+          maxWidth: "1200px",
+          margin: "0 auto",
+          padding: "80px 2rem 3rem",
+        }}
+      >
         <div className="animate-fade-up" style={headerStyle}>
           <div>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginBottom: "0.25rem" }}>Home Inventory</p>
+            <p
+              style={{
+                color: "var(--text-muted)",
+                fontSize: "0.875rem",
+                marginBottom: "0.25rem",
+              }}
+            >
+              Home Inventory
+            </p>
             <h1 style={{ fontSize: "2.2rem", fontWeight: 700 }}>Ingredients</h1>
-            {message && <p style={{ color: "var(--accent-red)", marginTop: "0.5rem" }}>{message}</p>}
+            {message && (
+              <p style={{ color: "var(--accent-red)", marginTop: "0.5rem" }}>
+                {message}
+              </p>
+            )}
           </div>
-          <button onClick={() => setShowAdd(!showAdd)} style={btnPrimary}>+ Add Ingredient</button>
+          <button onClick={() => setShowAdd(!showAdd)} style={btnPrimary}>
+            + Add Ingredient
+          </button>
         </div>
 
         {showAdd && (
           <div className="animate-scale-in" style={addPanelStyle}>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", marginBottom: "1rem" }}>Add to Inventory</h3>
+            <h3
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                marginBottom: "1rem",
+              }}
+            >
+              Add to Inventory
+            </h3>
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-              <input placeholder="Ingredient name" value={newItem.ingredient_type} onChange={(event) => setNewItem((current) => ({ ...current, ingredient_type: event.target.value }))} style={{ ...inputStyle, flex: "2 1 180px" }} onKeyDown={(event) => event.key === "Enter" && handleAdd()} />
-              <input type="number" min={0} step={1} placeholder="Qty" value={newItem.current_quantity} onChange={(event) => setNewItem((current) => ({ ...current, current_quantity: Number(event.target.value) }))} style={{ ...inputStyle, flex: "1 1 90px" }} />
-              <button onClick={handleAdd} style={btnPrimary}>Add</button>
-              <button onClick={() => setShowAdd(false)} style={btnSecondary}>Cancel</button>
+              <input
+                list="recipe-ingredient-options"
+                placeholder="Select or type ingredient"
+                value={newIng.ingredient_type}
+                onChange={(event) =>
+                  setNewIng((current) => ({
+                    ...current,
+                    ingredient_type: event.target.value,
+                  }))
+                }
+                style={{ ...inputStyle, flex: "2 1 160px" }}
+                onKeyDown={(event) => event.key === "Enter" && addIngredient()}
+              />
+              <datalist id="recipe-ingredient-options">
+                {ingredientOptions.map((ingredient) => (
+                  <option
+                    key={ingredient.ingredient_id || ingredient.ingredient_type}
+                    value={ingredient.ingredient_type}
+                  />
+                ))}
+              </datalist>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                placeholder="Qty"
+                value={newItem.current_quantity}
+                onChange={(event) =>
+                  setNewItem((current) => ({
+                    ...current,
+                    current_quantity: Number(event.target.value),
+                  }))
+                }
+                style={{ ...inputStyle, flex: "1 1 90px" }}
+              />
+              <button onClick={handleAdd} style={btnPrimary}>
+                Add
+              </button>
+              <button onClick={() => setShowAdd(false)} style={btnSecondary}>
+                Cancel
+              </button>
             </div>
           </div>
         )}
 
         <div className="animate-fade-up delay-1" style={toolbarStyle}>
-          <input placeholder="Search ingredients..." value={search} onChange={(event) => setSearch(event.target.value)} style={{ ...inputStyle, flex: "1 1 220px" }} />
+          <input
+            placeholder="Search ingredients..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            style={{ ...inputStyle, flex: "1 1 220px" }}
+          />
         </div>
 
         <div className="animate-fade-up delay-3" style={tableStyle}>
           <div style={tableHeaderStyle}>
-            {["Ingredient", "Quantity", "", ""].map((heading, index) => <HeaderCell key={index}>{heading}</HeaderCell>)}
+            {["Ingredient", "Quantity", "", ""].map((heading, index) => (
+              <HeaderCell key={index}>{heading}</HeaderCell>
+            ))}
           </div>
           {filtered.map((item, index) => (
-            <div key={item.ingredient_type} style={{ ...tableRowStyle, borderBottom: index < filtered.length - 1 ? "1px solid var(--border)" : "none" }}>
+            <div
+              key={item.ingredient_type}
+              style={{
+                ...tableRowStyle,
+                borderBottom:
+                  index < filtered.length - 1
+                    ? "1px solid var(--border)"
+                    : "none",
+              }}
+            >
               <div style={{ fontWeight: 500 }}>{item.ingredient_type}</div>
               <div style={{ fontWeight: 500 }}>{item.current_quantity}</div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <button onClick={() => handleQuantityChange(item, -1)} style={qtyBtn}>−</button>
-                <button onClick={() => handleQuantityChange(item, 1)} style={qtyBtn}>+</button>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
+              >
+                <button
+                  onClick={() => handleQuantityChange(item, -1)}
+                  style={qtyBtn}
+                >
+                  −
+                </button>
+                <button
+                  onClick={() => handleQuantityChange(item, 1)}
+                  style={qtyBtn}
+                >
+                  +
+                </button>
               </div>
-              <button onClick={() => handleDelete(item.ingredient_type)} style={removeStyle}>Remove</button>
+              <button
+                onClick={() => handleDelete(item.ingredient_type)}
+                style={removeStyle}
+              >
+                Remove
+              </button>
             </div>
           ))}
-          {filtered.length === 0 && <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-muted)" }}>No ingredients found</div>}
+          {filtered.length === 0 && (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "3rem",
+                color: "var(--text-muted)",
+              }}
+            >
+              No ingredients found
+            </div>
+          )}
         </div>
       </main>
     </div>
@@ -152,7 +302,19 @@ export default function InventoryPage() {
 }
 
 function HeaderCell({ children }: { children: React.ReactNode }) {
-  return <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{children}</div>;
+  return (
+    <div
+      style={{
+        fontSize: "0.75rem",
+        fontWeight: 600,
+        color: "var(--text-muted)",
+        textTransform: "uppercase",
+        letterSpacing: "0.05em",
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 const headerStyle: React.CSSProperties = {
