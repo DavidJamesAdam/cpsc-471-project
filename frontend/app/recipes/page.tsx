@@ -6,6 +6,7 @@ import Nav from "../components/Nav";
 import { authCheck } from "../../utils/authCheck";
 import { apiFetch, BackendRecipe, recipeTitle } from "../../utils/api";
 import { ToggleButton } from "@mui/material";
+import { UserData } from "../types/Types";
 
 type Recipe = {
   id: string;
@@ -14,6 +15,7 @@ type Recipe = {
   difficulty_level: string;
   servings: number;
   instructions: string;
+  user_id: string | null;
 };
 
 type MissingIngredient = {
@@ -47,6 +49,7 @@ function toRecipe(recipe: BackendRecipe): Recipe {
     difficulty_level: recipe.difficulty_level || "Easy",
     servings: recipe.servings || 1,
     instructions: recipe.instructions || "",
+    user_id: recipe.user_id || null,
   };
 }
 
@@ -63,6 +66,7 @@ export default function RecipesPage() {
   const [loadError, setLoadError] = useState("");
   const [success, setSuccess] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserData | null>(null);
 
   const loadRecipes = async (nextScope = scope) => {
     const path = nextScope === "mine" ? "recipes/user" : "recipes/";
@@ -85,7 +89,12 @@ export default function RecipesPage() {
   useEffect(() => {
     (async () => {
       try {
-        await Promise.all([authCheck(), loadRecipes("mine")]);
+        const [, , userData] = await Promise.all([
+          authCheck(),
+          loadRecipes("mine"),
+          apiFetch<UserData>("users/me"),
+        ]);
+        setCurrentUser(userData);
         setAuthorized(true);
       } catch (error) {
         console.log(error);
@@ -261,8 +270,12 @@ export default function RecipesPage() {
                   </p>
                   <div style={{ display: "flex", gap: "0.5rem" }}>
                     <Link href={`/recipes/${recipe.id}`} style={secondaryActionStyle}>View</Link>
-                    <Link href={`/recipes/${recipe.id}/edit`} style={primaryActionStyle}>Edit</Link>
-                    <button onClick={() => handleDelete(recipe.id, recipe.name)} style={dangerActionStyle}>×</button>
+                    {(currentUser?.permissions === "admin" || recipe.user_id === currentUser?.user?.user_id) && (
+                      <Link href={`/recipes/${recipe.id}/edit`} style={primaryActionStyle}>Edit</Link>
+                    )}
+                    {(currentUser?.permissions === "admin" || recipe.user_id === currentUser?.user?.user_id) && (
+                      <button onClick={() => handleDelete(recipe.id, recipe.name)} style={dangerActionStyle}>×</button>
+                    )}
                   </div>
                 </div>
               </div>
