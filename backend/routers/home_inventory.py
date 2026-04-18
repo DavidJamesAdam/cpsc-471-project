@@ -93,7 +93,7 @@ async def create_home_inventory_item(
         .filter(
             models.HomeInventoryIngredient.inventory_id == db_inventory.inventory_id,
             models.HomeInventoryIngredient.ingredient_id
-            == str(ingredient.ingredient_id)
+            == str(ingredient.ingredient_id),
         )
         .first()
     )
@@ -133,6 +133,13 @@ async def get_home_inventory_item(
         .filter(models.HomeInventory.user_id == current_user_id)
         .first()
     )
+
+    # Delete any items with quantity <= 0 before returning
+    db.query(models.HomeInventoryIngredient).filter(
+        models.HomeInventoryIngredient.inventory_id == home_inventory.inventory_id,
+        models.HomeInventoryIngredient.current_quantity <= 0,
+    ).delete()
+    db.commit()
 
     return get_user_inventory_items(db, home_inventory.inventory_id)
 
@@ -194,6 +201,11 @@ async def update_home_inventory_item(
 
     for key, value in update_data.items():
         setattr(inventory_item, key, value)
+
+    if inventory_item.current_quantity <= 0:
+        db.delete(inventory_item)
+        db.commit()
+        return {"Home Inventory item successfully deleted"}
 
     db.commit()
     db.refresh(inventory_item)
