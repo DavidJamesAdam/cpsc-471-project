@@ -8,6 +8,7 @@ import {
   BackendIngredient,
   ensureIngredient,
   GroceryListWithItems,
+  RecipeIngredient,
 } from "../../utils/api";
 
 type GroceryItem = {
@@ -21,6 +22,10 @@ export default function GroceryPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [items, setItems] = useState<GroceryItem[]>([]);
+  const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
+  const [ingredientOptions, setIngredientOptions] = useState<
+    BackendIngredient[]
+  >([]);
   const [checkedById, setCheckedById] = useState<Record<string, boolean>>(
     () => {
       if (typeof window === "undefined") return {};
@@ -38,6 +43,11 @@ export default function GroceryPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [message, setMessage] = useState("");
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null);
+  const [newIng, setNewIng] = useState({
+    ingredient_type: "",
+    quantity_required: 1,
+    unit: "g",
+  });
 
   const loadGrocery = async () => {
     const [list, ingredients] = await Promise.all([
@@ -61,11 +71,24 @@ export default function GroceryPage() {
     );
   };
 
+  const addIngredient = () => {
+    if (!newIng.ingredient_type.trim()) return;
+    setIngredients((current) => [
+      ...current,
+      { ...newIng, ingredient_type: newIng.ingredient_type.trim() },
+    ]);
+    setNewIng({ ingredient_type: "", quantity_required: 1, unit: "g" });
+  };
+
   useEffect(() => {
     (async () => {
       try {
         await authCheck();
-        await loadGrocery();
+        const [, ingredientRows] = await Promise.all([
+          loadGrocery(),
+          apiFetch<BackendIngredient[]>("ingredients/"),
+        ]);
+        setIngredientOptions(ingredientRows);
         setAuthorized(true);
       } catch (error) {
         console.log(error);
@@ -192,10 +215,10 @@ export default function GroceryPage() {
   };
 
   const handleAdd = async () => {
-    if (!newItem.ingredient_name.trim()) return;
+    if (!newIng.ingredient_type.trim()) return;
     setMessage("");
     try {
-      const ingredientType = await ensureIngredient(newItem.ingredient_name);
+      const ingredientType = await ensureIngredient(newIng.ingredient_type);
       await apiFetch("grocery-list/items", {
         method: "POST",
         json: {
@@ -203,6 +226,7 @@ export default function GroceryPage() {
           qty_needed: newItem.qty_needed,
         },
       });
+      setNewIng({ ingredient_type: "", quantity_required: 1, unit: "g" });
       setNewItem({ ingredient_name: "", qty_needed: 1 });
       setShowAdd(false);
       const oldIds = new Set(items.map((item) => item.id));
@@ -305,17 +329,26 @@ export default function GroceryPage() {
           <div className="animate-scale-in" style={addPanelStyle}>
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
               <input
-                placeholder="Item name"
-                value={newItem.ingredient_name}
+                list="recipe-ingredient-options"
+                placeholder="Select or type ingredient"
+                value={newIng.ingredient_type}
                 onChange={(event) =>
-                  setNewItem((current) => ({
+                  setNewIng((current) => ({
                     ...current,
-                    ingredient_name: event.target.value,
+                    ingredient_type: event.target.value,
                   }))
                 }
-                onKeyDown={(event) => event.key === "Enter" && handleAdd()}
                 style={{ ...inputStyle, flex: "2 1 160px" }}
+                onKeyDown={(event) => event.key === "Enter" && addIngredient()}
               />
+              <datalist id="recipe-ingredient-options">
+                {ingredientOptions.map((ingredient) => (
+                  <option
+                    key={ingredient.ingredient_id || ingredient.ingredient_type}
+                    value={ingredient.ingredient_type}
+                  />
+                ))}
+              </datalist>
               <input
                 type="number"
                 min={1}
